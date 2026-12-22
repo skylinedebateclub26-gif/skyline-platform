@@ -158,6 +158,7 @@ export default function ConcoursPage() {
         <div className="brand">Skyline <span>Academy</span></div>
         <nav className="nav-links">
           <a href="/">Career Match</a>
+          <a href="/careers">All careers</a>
           <a href="/concours" className="active">Concours Guide</a>
         </nav>
       </header>

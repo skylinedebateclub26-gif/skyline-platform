@@ -359,6 +359,7 @@ export default function CareerMatch() {
         <div className="brand">My Career <span>Match</span></div>
         <nav className="nav-links">
           <a href="/" className="active">Career Match</a>
+          <a href="/careers">All careers</a>
           <a href="/concours">Concours Guide</a>
         </nav>
       </header>
@@ -408,6 +409,19 @@ export default function CareerMatch() {
             </button>
           </div>
 
+          <div className="field-label">What is the highest certificate you hold, or are sitting now?</div>
+          <div className="field-help">This decides which routes are open to you now and which open later. Many real routes in Cameroon open on the primary certificate or the Ordinary Level, and almost nobody is told that.</div>
+          <select className="field-select" id="level" defaultValue="">
+            <option value="">Select</option>
+            <option value="cep">Primary school certificate (CEP or FSLC)</option>
+            <option value="bepc_ol">BEPC or GCE Ordinary Level</option>
+            <option value="probatoire">Probatoire</option>
+            <option value="bac_al">Baccalaureat or GCE Advanced Level</option>
+            <option value="bac_plus_2">Two years of higher education (DUT, BTS or HND)</option>
+            <option value="licence">A first degree (Licence or Bachelor)</option>
+            <option value="master">A Masters</option>
+          </select>
+
           <div className="field-label">Where are you now?</div>
           <div className="field-row" id="status-row">
             <button type="button" className="subject-chip" data-status="final_year">In my final year, waiting for results</button>
@@ -448,6 +462,7 @@ export default function CareerMatch() {
             <div className="section-title">What have you passed, and when?</div>
             <div className="section-sub">Several schools require a set number of Ordinary Level passes <strong>in one sitting</strong>. It is the rule that stops the most candidates, and almost nobody is told about it in advance.</div>
 
+            <div id="al-block">
             <div className="field-label">Advanced Level subjects</div>
             <div className="field-help">Tick what you have passed, or what you are sitting this year.</div>
             <div className="subject-grid" id="al-grid">
@@ -460,6 +475,8 @@ export default function CareerMatch() {
               <div className="sitting-rows" id="al-sittings"></div>
             </div>
 
+            </div>
+            <div id="ol-block">
             <div className="field-label">Ordinary Level subjects</div>
             <div className="field-help">All of them, including the ones you think do not matter. They are counted.</div>
             <div className="subject-grid" id="ol-grid">
@@ -470,6 +487,7 @@ export default function CareerMatch() {
             <div className="sitting-box">
               <label className="sitting-toggle"><input type="checkbox" id="ol-one-sitting" defaultChecked /> I passed all of these in one sitting</label>
               <div className="sitting-rows" id="ol-sittings"></div>
+            </div>
             </div>
           </div>
 
@@ -619,7 +637,7 @@ export default function CareerMatch() {
         var PAGE_ITEMS = [["r1", "i1", "a1", "s1", "e1", "c1"], ["r2", "i2", "a2", "s2", "e2", "c2"], ["r3", "i3", "a3", "s3", "e3", "c3"], ["r4", "i4", "a4", "s4", "e4", "c4"], ["r5", "i5", "a5", "s5", "e5", "c5"]];
 
         var A = { interest: {}, confidence: {} };
-        var R = { subsystem: null, status: null, series: null, al: [], ol: [], alSitting: {}, olSitting: {}, alOne: true, olOne: true, birthYear: null, examYear: null };
+        var R = { subsystem: null, level: null, status: null, series: null, al: [], ol: [], alSitting: {}, olSitting: {}, alOne: true, olOne: true, birthYear: null, examYear: null };
         var PLAN = null;
         var current = 0;
 
@@ -749,6 +767,15 @@ export default function CareerMatch() {
           el('ol-sittings').classList.toggle('open', !e.target.checked);
           if (!e.target.checked) renderSittings('ol');
         });
+        el('level').addEventListener('change', function (e) {
+          R.level = e.target.value || null;
+          var atLeastAl = ['bac_al', 'bac_plus_2', 'licence', 'master'].indexOf(R.level) !== -1;
+          var alBlock = el('al-block');
+          if (alBlock) alBlock.style.display = atLeastAl ? 'block' : 'none';
+          var olBlock = el('ol-block');
+          if (olBlock) olBlock.style.display = R.level === 'cep' ? 'none' : 'block';
+          clearFail(1);
+        });
         el('birth-year').addEventListener('change', function (e) { R.birthYear = Number(e.target.value) || null; clearFail(1); });
         el('exam-year').addEventListener('change', function (e) { R.examYear = Number(e.target.value) || null; clearFail(1); });
 
@@ -756,15 +783,19 @@ export default function CareerMatch() {
           clearFail(current);
           if (current === 1) {
             if (!R.subsystem) return fail(1, 'Choose the examination you sit.');
+            if (!R.level) return fail(1, 'Choose the highest certificate you hold or are sitting.');
             if (!R.status) return fail(1, 'Tell us where you are now.');
             if (!R.birthYear) return fail(1, 'Select your year of birth. Age limits are checked against it.');
             if (!R.examYear) return fail(1, 'Select the year of your final examination.');
           }
           if (current === 2) {
-            if (R.subsystem === 'francophone' && !R.series) return fail(2, 'Choose your series.');
-            if (R.subsystem === 'anglophone') {
+            if (R.subsystem === 'francophone' && !R.series && ['bac_al', 'bac_plus_2', 'licence', 'master'].indexOf(R.level) !== -1) {
+              return fail(2, 'Choose your series.');
+            }
+            var atAl = ['bac_al', 'bac_plus_2', 'licence', 'master'].indexOf(R.level) !== -1;
+            if (R.subsystem === 'anglophone' && R.level !== 'cep') {
               if (!R.ol.length) return fail(2, 'Tick your Ordinary Level subjects. Most entry rules are written around them.');
-              if (R.status !== 'final_year' && !R.al.length) return fail(2, 'Tick your Advanced Level subjects.');
+              if (atAl && R.status !== 'final_year' && !R.al.length) return fail(2, 'Tick your Advanced Level subjects.');
             }
           }
           var page = PAGE_ITEMS[current - FIRST_INTEREST_STEP];
@@ -797,6 +828,7 @@ export default function CareerMatch() {
           }
           return {
             subsystem: R.subsystem,
+            level: R.level,
             status: R.status,
             series: R.series,
             al: withSessions(R.al, R.alOne, R.alSitting),
