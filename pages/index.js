@@ -1,7 +1,113 @@
+// My Career Match.
+//
+// The instrument: 30 interest items, 6 confidence items, and a factual record
+// of what the student has actually passed and when. Nothing here produces a
+// score out of 100, because the measurement does not support one. It produces
+// three bands, a two or three letter interest code, and a list of routes with
+// the exact rule that opens or closes each one.
+//
+// The questions are Skyline's own wording. They describe activities, not job
+// titles, so a student who has never met an agronomist can still answer.
 import Head from 'next/head';
 import Image from 'next/image';
 import { useEffect } from 'react';
 import { track, trackSessionStart } from '../lib/track';
+import { INTEREST_ITEMS, CONFIDENCE_ITEMS } from '../lib/riasec';
+
+const PER_PAGE = 6;
+const INTEREST_PAGES = [];
+for (let i = 0; i < INTEREST_ITEMS.length; i += PER_PAGE) {
+  INTEREST_PAGES.push(INTEREST_ITEMS.slice(i, i + PER_PAGE));
+}
+const FIRST_INTEREST_STEP = 3;
+const CONFIDENCE_STEP = FIRST_INTEREST_STEP + INTEREST_PAGES.length;
+const DREAM_STEP = CONFIDENCE_STEP + 1;
+const LOADING_STEP = DREAM_STEP + 1;
+const RESULT_STEP = LOADING_STEP + 1;
+const TOTAL_STEPS = DREAM_STEP;
+
+const SCALE = [
+  { value: 0, short: '1', label: 'Strongly dislike' },
+  { value: 1, short: '2', label: 'Dislike' },
+  { value: 2, short: '3', label: 'Not sure' },
+  { value: 3, short: '4', label: 'Like' },
+  { value: 4, short: '5', label: 'Strongly like' },
+];
+const CONF_SCALE = [
+  { value: 0, short: '1', label: 'Not at all sure' },
+  { value: 1, short: '2', label: 'A little sure' },
+  { value: 2, short: '3', label: 'Fairly sure' },
+  { value: 3, short: '4', label: 'Sure' },
+  { value: 4, short: '5', label: 'Very sure' },
+];
+
+const AL_SUBJECTS = [
+  'Biology', 'Chemistry', 'Physics', 'Mathematics', 'Further Mathematics',
+  'Geography', 'Economics', 'Computer Science', 'Literature', 'History',
+  'Religious Knowledge', 'Food Science', 'French', 'Geology',
+];
+const OL_SUBJECTS = [
+  'English Language', 'Mathematics', 'Biology', 'Chemistry', 'Physics',
+  'Additional Mathematics', 'Geography', 'Economics', 'Commerce', 'History',
+  'Literature', 'French', 'Religious Knowledge', 'Computer Science',
+  'Food and Nutrition', 'Agriculture', 'Technical Drawing', 'Citizenship',
+];
+const SERIES = [
+  { code: 'A1', note: 'Languages, Latin' },
+  { code: 'A2', note: 'Languages' },
+  { code: 'A3', note: 'Languages, arts' },
+  { code: 'A4', note: 'Philosophy, languages' },
+  { code: 'A5', note: 'Languages, German' },
+  { code: 'B', note: 'Economics and social science' },
+  { code: 'C', note: 'Mathematics and physical science' },
+  { code: 'D', note: 'Mathematics and natural science' },
+  { code: 'E', note: 'Mathematics and technology' },
+  { code: 'F1', note: 'Mechanical construction' },
+  { code: 'F2', note: 'Electronics' },
+  { code: 'F3', note: 'Electrotechnics' },
+  { code: 'F4', note: 'Civil engineering' },
+  { code: 'F5', note: 'Chemistry' },
+  { code: 'F6', note: 'Wood' },
+  { code: 'F7', note: 'Biochemistry' },
+  { code: 'F8', note: 'Medical and social science' },
+  { code: 'G1', note: 'Secretarial' },
+  { code: 'G2', note: 'Accounting' },
+  { code: 'G3', note: 'Commerce' },
+  { code: 'TI', note: 'Computer technology' },
+];
+
+const YEAR = new Date().getFullYear();
+const BIRTH_YEARS = [];
+for (let y = YEAR - 13; y >= YEAR - 40; y--) BIRTH_YEARS.push(y);
+const EXAM_YEARS = [];
+for (let y = YEAR + 2; y >= YEAR - 8; y--) EXAM_YEARS.push(y);
+
+function Likert({ item, kind, scale }) {
+  return (
+    <div className="q-card" id={'card-' + item.id}>
+      <div className="q-text">{item.text}</div>
+      <div className="likert-wrap">
+        {scale.map(point => (
+          <button
+            key={point.value}
+            type="button"
+            className="likert-btn"
+            id={'b-' + item.id + '-' + point.value}
+            aria-label={point.label}
+            onClick={undefined}
+            data-item={item.id}
+            data-kind={kind}
+            data-value={point.value}
+          >{point.short}</button>
+        ))}
+      </div>
+      <div className="likert-labels">
+        <span>{scale[0].label}</span>
+        <span>{scale[scale.length - 1].label}</span>
+      </div>
+    </div>
+  );
+}
 
 export default function CareerMatch() {
   useEffect(() => {
@@ -14,6 +120,7 @@ export default function CareerMatch() {
       <Head>
         <title>My Career Match — Skyline Academy</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Match your interests and your actual results to the courses and concours you can really enter in Cameroon." />
       </Head>
       <style dangerouslySetInnerHTML={{__html:`
         :root {
@@ -154,6 +261,7 @@ export default function CareerMatch() {
         .cd-item { }
         .cd-label { font-size:10px; color:var(--gray-text); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
         .cd-value { font-size:13px; color:var(--navy); font-weight:500; line-height:1.4; }
+        .cd-note { grid-column:1/-1; font-size:11px; color:var(--gray-text); line-height:1.5; margin-top:4px; padding-top:8px; border-top:1px dashed var(--gray-light); }
         .card-why.pending { display:flex; flex-direction:column; gap:8px; }
         .card-why.missing { color:var(--gray-text); font-style:italic; }
         .skeleton { display:block; height:10px; border-radius:5px; background:linear-gradient(90deg, var(--gray-light) 25%, #f6f2ea 50%, var(--gray-light) 75%); background-size:200% 100%; animation:shimmer 1.4s ease-in-out infinite; }
@@ -178,6 +286,72 @@ export default function CareerMatch() {
           .stream-grid { grid-template-columns:1fr; }
           .concours-detail-grid { grid-template-columns:1fr; }
         }
+        .field-row { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px; }
+        .field-label { font-size:13px; font-weight:700; color:var(--navy); margin:18px 0 8px; }
+        .field-help { font-size:12px; color:var(--gray-text); margin:-4px 0 8px; line-height:1.5; }
+        select.field-select { padding:11px 12px; border-radius:var(--radius-sm); border:1.5px solid var(--gray-light); background:white; color:var(--navy); font-size:15px; font-family:inherit; min-width:150px; }
+        select.field-select:focus { outline:2px solid var(--navy-light); }
+        .sitting-box { background:var(--cream); border:1px solid var(--gray-light); border-radius:var(--radius-sm); padding:12px 14px; margin-top:10px; }
+        .sitting-toggle { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--navy); cursor:pointer; line-height:1.4; }
+        .sitting-toggle input { width:18px; height:18px; accent-color:var(--navy); flex-shrink:0; }
+        .sitting-rows { margin-top:10px; display:none; }
+        .sitting-rows.open { display:block; }
+        .sitting-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px dashed var(--gray-light); }
+        .sitting-row:first-child { border-top:none; }
+        .sitting-name { font-size:13px; color:var(--navy); }
+        .sitting-pick { display:flex; gap:6px; flex-shrink:0; }
+        .sitting-pick button { padding:5px 11px; border-radius:6px; border:1.5px solid var(--gray-light); background:white; font-size:12px; font-weight:600; color:var(--gray-text); cursor:pointer; font-family:inherit; }
+        .sitting-pick button.on { background:var(--navy); border-color:var(--navy); color:white; }
+        .band-chip { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:4px 10px; border-radius:20px; }
+        .band-strong { background:var(--green-light); color:var(--green); }
+        .band-possible { background:#FFF3E0; color:#9A6100; }
+        .band-weak { background:var(--gray-light); color:var(--gray-text); }
+        .state-chip { display:inline-block; font-size:11px; font-weight:600; padding:4px 10px; border-radius:20px; border:1px solid transparent; }
+        .state-eligible { background:var(--green-light); color:var(--green); border-color:rgba(26,127,90,.25); }
+        .state-pending { background:#FFF7E6; color:#8A6100; border-color:rgba(245,166,35,.3); }
+        .state-unknown { background:var(--cream); color:var(--gray-text); border-color:var(--gray-light); }
+        .state-closed { background:var(--red-light); color:var(--red); border-color:rgba(192,57,43,.25); }
+        .chip-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+        .field-heading { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--navy); margin:22px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--gray-light); }
+        .route-box { background:var(--cream); border:1px solid var(--gray-light); border-radius:var(--radius-sm); padding:13px 15px; margin-bottom:12px; }
+        details.route-box > summary { color:var(--navy); margin-bottom:8px; }
+        details.route-box[open] > summary { margin-bottom:10px; }
+        .route-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--navy); margin-bottom:8px; }
+        .route-line { font-size:13px; color:var(--navy); line-height:1.5; margin-bottom:5px; }
+        .route-line span.k { color:var(--gray-text); font-size:11px; text-transform:uppercase; letter-spacing:.05em; font-weight:600; display:block; }
+        .route-alt { font-size:12px; color:var(--gray-text); line-height:1.55; margin-top:8px; padding-top:8px; border-top:1px dashed var(--gray-light); }
+        .rule-stamp { font-size:11px; color:var(--gray-text); line-height:1.5; margin-top:8px; padding-top:8px; border-top:1px dashed var(--gray-light); }
+        .rule-stamp a { color:var(--navy); }
+        .closed-card { background:white; border:1px solid var(--gray-light); border-left:3px solid var(--red); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:10px; }
+        .closed-title { font-size:15px; font-weight:700; color:var(--navy); margin-bottom:6px; }
+        .closed-reason { font-size:13px; color:#4A4740; line-height:1.6; }
+        .profile-card { background:white; border-radius:var(--radius); padding:20px 22px; margin-bottom:18px; box-shadow:var(--shadow); border:1px solid rgba(11,31,58,.06); }
+        .type-row { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--gray-light); }
+        .type-row:first-of-type { border-top:none; }
+        .type-letter { width:34px; height:34px; border-radius:9px; background:var(--navy); color:white; font-size:15px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .type-name { font-size:14px; font-weight:700; color:var(--navy); }
+        .type-blurb { font-size:13px; color:var(--gray-text); line-height:1.55; }
+        .warn-box { background:#FFF7E6; border:1px solid rgba(245,166,35,.35); border-left:3px solid var(--amber); border-radius:var(--radius-sm); padding:12px 15px; font-size:13px; color:#6B4E12; line-height:1.6; margin-bottom:16px; }
+        .confidence-note { font-size:12px; color:var(--navy); background:rgba(14,124,138,.07); border-radius:6px; padding:8px 11px; line-height:1.5; margin-bottom:12px; }
+        .pay-box { background:white; border-radius:var(--radius); padding:20px 22px; margin-top:26px; box-shadow:var(--shadow); border:1px solid rgba(11,31,58,.06); }
+        .pay-title { font-size:16px; font-weight:700; color:var(--navy); margin-bottom:6px; }
+        .pay-lede { font-size:13px; color:var(--gray-text); line-height:1.6; margin-bottom:16px; }
+        .pay-row { margin-bottom:14px; }
+        .pay-name { font-size:13px; font-weight:600; color:var(--navy); margin-bottom:5px; }
+        .pay-track { position:relative; height:12px; background:var(--gray-light); border-radius:6px; overflow:hidden; }
+        .pay-base { position:absolute; left:0; top:0; height:12px; background:rgba(14,124,138,.28); border-radius:6px 0 0 6px; }
+        .pay-span { position:absolute; top:0; height:12px; background:var(--navy); border-radius:0 6px 6px 0; box-shadow:-2px 0 0 0 var(--cream); }
+        .pay-value { font-size:12px; color:var(--gray-text); margin-top:4px; }
+        .pay-value strong { color:var(--navy); font-weight:600; }
+        .pay-foot { font-size:11px; color:var(--gray-text); line-height:1.55; margin-top:14px; padding-top:12px; border-top:1px dashed var(--gray-light); }
+        .share-box { background:white; border:1px solid var(--gray-light); border-radius:var(--radius); padding:18px 20px; margin-top:20px; }
+        .share-title { font-size:14px; font-weight:700; color:var(--navy); margin-bottom:6px; }
+        .share-text { font-size:13px; color:var(--gray-text); line-height:1.6; margin-bottom:12px; }
+        .mini-link { background:none; border:none; color:var(--navy); font-size:13px; font-weight:600; text-decoration:underline; cursor:pointer; font-family:inherit; padding:0; }
+        @media print {
+          .site-header, .nav-row, .footer-btns, .share-box, .btn { display:none !important; }
+          .career-card, .closed-card, .profile-card { break-inside:avoid; box-shadow:none; }
+        }
       `}} />
 
       <header className="site-header">
@@ -191,759 +365,752 @@ export default function CareerMatch() {
 
       <div className="container">
 
-        {/* STEP 0 — HERO */}
+        {/* 0 — START */}
         <div className="step active" id="step-0">
           <div className="hero">
             <div className="hero-logo-badge">
               <Image src="/skyline-logo.jpeg" alt="Skyline Academy" width={64} height={64} />
             </div>
-            <div className="hero-eyebrow">Skyline Academy presents</div>
-            <h1>My Career <em>Match</em></h1>
-            <p>A deep assessment rooted in career psychology that maps your personality, values, and academic profile to real career paths in Cameroon.</p>
+            <div className="hero-eyebrow">Skyline Academy</div>
+            <h1>Find the courses you can <em>actually</em> enter</h1>
+            <p>Thirty six short questions about the work you enjoy, plus the subjects you have passed. You get back the routes your results open, the ones they close, and the rule behind each.</p>
             <div className="hero-stats">
-              <div className="hero-stat"><div className="num">25</div><div className="lbl">Questions</div></div>
-              <div className="hero-stat"><div className="num">6</div><div className="lbl">Stages</div></div>
-              <div className="hero-stat"><div className="num">60+</div><div className="lbl">Career paths</div></div>
-              <div className="hero-stat"><div className="num">AI</div><div className="lbl">Powered</div></div>
+              <div className="hero-stat"><div className="num">36</div><div className="lbl">Questions</div></div>
+              <div className="hero-stat"><div className="num">10</div><div className="lbl">Minutes</div></div>
+              <div className="hero-stat"><div className="num">25</div><div className="lbl">Careers checked</div></div>
             </div>
-            <button className="btn-amber" onClick={() => window.goTo(1)}>Begin my assessment →</button>
+            <button className="btn-amber" id="start-btn">Start</button>
           </div>
-          <div className="q-card" style={{borderLeft:'4px solid var(--amber)'}}>
-            <div className="q-number">How this works</div>
-            <p style={{fontSize:'15px',color:'var(--navy)',lineHeight:'1.65'}}>You will go through 6 stages covering your <strong>thinking style</strong>, <strong>core values</strong>, <strong>how you work</strong>, <strong>what drives you</strong>, your <strong>academic background</strong>, and your <strong>ambitions</strong>. Our AI then analyses your full profile against Cameroon's real educational and professional landscape to find your best matches — including the specific concours you need to write and how your qualification compares globally.</p>
+          <div className="results-note">
+            No account, no fee, and nothing is kept after you close the page. Answer honestly rather than how you think you should: there is no pass mark here.
           </div>
         </div>
 
-        {/* STEP 1 */}
+        {/* 1 — ABOUT YOU */}
         <div className="step" id="step-1">
           <div className="progress-wrap">
-            <div className="progress-meta"><span className="progress-label">Stage 1 of 6 — How you think</span><span className="progress-frac">1 / 6</span></div>
-            <div className="progress-track"><div className="progress-bar" style={{width:'16%'}}></div></div>
+            <div className="progress-meta"><span className="progress-label">Your record</span><span className="progress-frac" id="frac-1"></span></div>
+            <div className="progress-track"><div className="progress-bar" id="bar-1"></div></div>
           </div>
-          <div className="section-eyebrow">Cognitive style</div>
-          <div className="section-title">How do you naturally think and solve problems?</div>
-          <div className="section-sub">Answer based on what feels most natural — not what you think you should answer.</div>
-          <div className="q-card">
-            <div className="q-number">Question 1</div>
-            <div className="q-text">A new student joins your class. They look confused and lost. What is your first instinct?</div>
-            <div className="options" data-q="q1">
-              <button className="opt-btn" data-v="S" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Go up and introduce yourself, find out their name and make them feel welcome</div></div></button>
-              <button className="opt-btn" data-v="I" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Watch from a distance first, try to understand the situation before acting</div></div></button>
-              <button className="opt-btn" data-v="R" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Point them to the right place or give them a direct practical solution</div></div></button>
-              <button className="opt-btn" data-v="A" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Think of a creative way to break the ice — maybe a joke or an interesting conversation starter</div></div></button>
-            </div>
+          <div className="section-eyebrow">First</div>
+          <div className="section-title">Which examination do you sit?</div>
+          <div className="section-sub">Entry rules are written around the certificate, so this decides everything that follows.</div>
+          <div className="stream-grid">
+            <button type="button" className="stream-card" id="sub-anglophone" data-subsystem="anglophone">
+              <div className="stream-badge">Anglophone</div>
+              <div className="stream-title">GCE</div>
+              <div className="stream-subs">Ordinary Level and Advanced Level, Cameroon GCE Board</div>
+            </button>
+            <button type="button" className="stream-card" id="sub-francophone" data-subsystem="francophone">
+              <div className="stream-badge">Francophone</div>
+              <div className="stream-title">Baccalaureat</div>
+              <div className="stream-subs">Probatoire then Baccalaureat, by series</div>
+            </button>
           </div>
-          <div className="q-card">
-            <div className="q-number">Question 2</div>
-            <div className="q-text">Your group is given a difficult assignment with no clear instructions. You:</div>
-            <div className="options" data-q="q2">
-              <button className="opt-btn" data-v="I" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Start researching deeply to understand every aspect before doing anything</div></div></button>
-              <button className="opt-btn" data-v="E" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Take charge, assign roles to everyone and push the group to start immediately</div></div></button>
-              <button className="opt-btn" data-v="C" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Create a structured plan with steps, deadlines and a clear format</div></div></button>
-              <button className="opt-btn" data-v="A" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Suggest a fresh angle nobody has thought of yet — something creative and unexpected</div></div></button>
-            </div>
+
+          <div className="field-label">Where are you now?</div>
+          <div className="field-row" id="status-row">
+            <button type="button" className="subject-chip" data-status="final_year">In my final year, waiting for results</button>
+            <button type="button" className="subject-chip" data-status="has_certificate">I already hold the certificate</button>
+            <button type="button" className="subject-chip" data-status="repeating">Repeating, or sitting again</button>
           </div>
-          <div className="q-card">
-            <div className="q-number">Question 3</div>
-            <div className="q-text">Which of these activities would you most enjoy spending an entire afternoon doing?</div>
-            <div className="options" data-q="q3">
-              <button className="opt-btn" data-v="R" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Fixing or assembling something physical — a machine, a device, a structure</div><div className="opt-sub">Hands-on, tangible results</div></div></button>
-              <button className="opt-btn" data-v="I" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Reading deeply about how the universe, the body, or society works</div><div className="opt-sub">Understanding complex systems</div></div></button>
-              <button className="opt-btn" data-v="A" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Creating something — writing, drawing, designing, composing</div><div className="opt-sub">Expression and originality</div></div></button>
-              <button className="opt-btn" data-v="S" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Teaching, mentoring or organising activities for people around you</div><div className="opt-sub">Impact through relationships</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 4</div>
-            <div className="q-text">When you are given a maths or science problem, which best describes you?</div>
-            <div className="options" data-q="q4">
-              <button className="opt-btn" data-v="I_high" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">I genuinely enjoy it — problems feel like puzzles I want to crack</div></div></button>
-              <button className="opt-btn" data-v="I_med" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">I can do it well but it is not what excites me most</div></div></button>
-              <button className="opt-btn" data-v="I_low" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">I find it difficult and prefer other types of thinking</div></div></button>
-              <button className="opt-btn" data-v="I_prac" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">I prefer applying concepts practically over solving abstract problems</div></div></button>
-            </div>
-          </div>
-          <div className="err-msg" id="err-1">Please answer all four questions before continuing.</div>
+          <div className="field-help">Some schools let you register while you wait for your result. Others do not. This is how we tell you which.</div>
+
+          <div className="field-label">Year of birth</div>
+          <div className="field-help">Several concours have an age limit on a fixed date. Without this we cannot tell you which doors close first.</div>
+          <select className="field-select" id="birth-year" defaultValue="">
+            <option value="">Select year</option>
+            {BIRTH_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+
+          <div className="field-label">Year of your final examination</div>
+          <select className="field-select" id="exam-year" defaultValue="">
+            <option value="">Select year</option>
+            {EXAM_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+
+          <div className="err-msg" id="err-1"></div>
           <div className="nav-row">
-            <button className="btn btn-secondary" onClick={()=>window.goTo(0)}>← Back</button>
-            <button className="btn btn-primary" onClick={()=>window.nextStep(1,2,['q1','q2','q3','q4'])}>Continue →</button>
+            <button className="btn btn-secondary" data-back="0">Back</button>
+            <button className="btn btn-primary" data-next="2">Continue</button>
           </div>
         </div>
 
-        {/* STEP 2 */}
+        {/* 2 — SUBJECTS */}
         <div className="step" id="step-2">
           <div className="progress-wrap">
-            <div className="progress-meta"><span className="progress-label">Stage 2 of 6 — What drives you</span><span className="progress-frac">2 / 6</span></div>
-            <div className="progress-track"><div className="progress-bar" style={{width:'33%'}}></div></div>
+            <div className="progress-meta"><span className="progress-label">Your record</span><span className="progress-frac" id="frac-2"></span></div>
+            <div className="progress-track"><div className="progress-bar" id="bar-2"></div></div>
           </div>
-          <div className="section-eyebrow">Core values & motivations</div>
-          <div className="section-title">What truly matters to you in life and work?</div>
-          <div className="section-sub">These questions get at what you will find meaningful — not just enjoyable — in a career.</div>
-          <div className="q-card">
-            <div className="q-number">Question 5</div>
-            <div className="q-text">You have just finished your studies. Which scenario feels most fulfilling to you?</div>
-            <div className="options" data-q="q5">
-              <button className="opt-btn" data-v="val_service" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">I am working in a rural health centre, and patients who would have died are alive because of me</div><div className="opt-sub">Service — impact on human lives</div></div></button>
-              <button className="opt-btn" data-v="val_achievement" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">I have built a company that employs 50 people and is growing fast</div><div className="opt-sub">Achievement — building something great</div></div></button>
-              <button className="opt-btn" data-v="val_knowledge" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">I have made a scientific discovery or written something that changes how people think</div><div className="opt-sub">Knowledge — advancing understanding</div></div></button>
-              <button className="opt-btn" data-v="val_security" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">I have a stable, respected position that allows me to take care of my family comfortably</div><div className="opt-sub">Security — stability and family</div></div></button>
+
+          <div id="panel-anglophone">
+            <div className="section-eyebrow">Your subjects</div>
+            <div className="section-title">What have you passed, and when?</div>
+            <div className="section-sub">Several schools require a set number of Ordinary Level passes <strong>in one sitting</strong>. It is the rule that stops the most candidates, and almost nobody is told about it in advance.</div>
+
+            <div className="field-label">Advanced Level subjects</div>
+            <div className="field-help">Tick what you have passed, or what you are sitting this year.</div>
+            <div className="subject-grid" id="al-grid">
+              {AL_SUBJECTS.map(subject => (
+                <button type="button" className="subject-chip" data-al={subject} key={'al' + subject}>{subject}</button>
+              ))}
+            </div>
+            <div className="sitting-box">
+              <label className="sitting-toggle"><input type="checkbox" id="al-one-sitting" defaultChecked /> I passed, or will sit, all of these in one sitting</label>
+              <div className="sitting-rows" id="al-sittings"></div>
+            </div>
+
+            <div className="field-label">Ordinary Level subjects</div>
+            <div className="field-help">All of them, including the ones you think do not matter. They are counted.</div>
+            <div className="subject-grid" id="ol-grid">
+              {OL_SUBJECTS.map(subject => (
+                <button type="button" className="subject-chip" data-ol={subject} key={'ol' + subject}>{subject}</button>
+              ))}
+            </div>
+            <div className="sitting-box">
+              <label className="sitting-toggle"><input type="checkbox" id="ol-one-sitting" defaultChecked /> I passed all of these in one sitting</label>
+              <div className="sitting-rows" id="ol-sittings"></div>
             </div>
           </div>
-          <div className="q-card">
-            <div className="q-number">Question 6</div>
-            <div className="q-scenario">Imagine two people: one earns 500,000 FCFA/month doing work they find meaningless, and another earns 200,000 FCFA/month doing work they are passionate about.</div>
-            <div className="q-text">Which would you choose?</div>
-            <div className="options" data-q="q6">
-              <button className="opt-btn" data-v="meaning_first" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">I would choose meaning over money — purpose matters more than pay</div></div></button>
-              <button className="opt-btn" data-v="balance" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">I want both — I believe I can find work that is meaningful and well-paid</div></div></button>
-              <button className="opt-btn" data-v="security_first" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Financial security comes first — I can find meaning in other areas of life</div></div></button>
-              <button className="opt-btn" data-v="flexible" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">It depends on circumstances — I am realistic about what life requires</div></div></button>
+
+          <div id="panel-francophone" style={{ display: 'none' }}>
+            <div className="section-eyebrow">Votre serie</div>
+            <div className="section-title">Which series are you sitting?</div>
+            <div className="section-sub">Most concours accept a named list of series and reject the rest at the file stage, before the examination.</div>
+            <div className="subject-grid" id="series-grid">
+              {SERIES.map(entry => (
+                <button type="button" className="subject-chip" data-series={entry.code} key={entry.code}>
+                  {entry.code} <span style={{ opacity: .55, fontSize: '11px' }}>{entry.note}</span>
+                </button>
+              ))}
             </div>
           </div>
-          <div className="q-card">
-            <div className="q-number">Question 7</div>
-            <div className="q-text">In 20 years, how do you want people to describe you?</div>
-            <div className="options" data-q="q7">
-              <button className="opt-btn" data-v="desc_expert" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">"They are one of the best in their field — a true expert and professional"</div></div></button>
-              <button className="opt-btn" data-v="desc_leader" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">"They built something important and led people to great things"</div></div></button>
-              <button className="opt-btn" data-v="desc_helper" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">"They dedicated their life to helping others and making the community better"</div></div></button>
-              <button className="opt-btn" data-v="desc_creator" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">"They created things that were original and changed how people see the world"</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 8</div>
-            <div className="q-text">How important is it to work in a field that directly serves your community or country?</div>
-            <div className="likert-wrap" id="lk-q8">
-              {[1,2,3,4,5].map(n=><button key={n} className="likert-btn" data-q="q8" data-v={String(n)} onClick={e=>window.pickLikert(e.currentTarget)}>{n}</button>)}
-            </div>
-            <div className="likert-labels"><span>Not important at all</span><span>Extremely important</span></div>
-          </div>
-          <div className="err-msg" id="err-2">Please answer all questions before continuing.</div>
+
+          <div className="err-msg" id="err-2"></div>
           <div className="nav-row">
-            <button className="btn btn-secondary" onClick={()=>window.goTo(1)}>← Back</button>
-            <button className="btn btn-primary" onClick={()=>window.nextStep(2,3,['q5','q6','q7','q8'])}>Continue →</button>
+            <button className="btn btn-secondary" data-back="1">Back</button>
+            <button className="btn btn-primary" data-next="3">Continue</button>
           </div>
         </div>
 
-        {/* STEP 3 */}
-        <div className="step" id="step-3">
+        {/* 3..N — INTERESTS */}
+        {INTEREST_PAGES.map((page, pageIndex) => (
+          <div className="step" id={'step-' + (FIRST_INTEREST_STEP + pageIndex)} key={'ip' + pageIndex}>
+            <div className="progress-wrap">
+              <div className="progress-meta">
+                <span className="progress-label">What you enjoy</span>
+                <span className="progress-frac" id={'frac-' + (FIRST_INTEREST_STEP + pageIndex)}></span>
+              </div>
+              <div className="progress-track"><div className="progress-bar" id={'bar-' + (FIRST_INTEREST_STEP + pageIndex)}></div></div>
+            </div>
+            {pageIndex === 0 && (
+              <>
+                <div className="section-eyebrow">Part two</div>
+                <div className="section-title">Would you enjoy doing this?</div>
+                <div className="section-sub">Not whether you would be good at it, and not whether it pays. Only whether the work itself appeals to you. There are no right answers.</div>
+              </>
+            )}
+            {page.map(item => (
+              <Likert key={item.id} item={item} kind="interest" scale={SCALE} />
+            ))}
+            <div className="err-msg" id={'err-' + (FIRST_INTEREST_STEP + pageIndex)}></div>
+            <div className="nav-row">
+              <button className="btn btn-secondary" data-back={FIRST_INTEREST_STEP + pageIndex - 1}>Back</button>
+              <button className="btn btn-primary" data-next={FIRST_INTEREST_STEP + pageIndex + 1}>Continue</button>
+            </div>
+          </div>
+        ))}
+
+        {/* CONFIDENCE */}
+        <div className="step" id={'step-' + CONFIDENCE_STEP}>
           <div className="progress-wrap">
-            <div className="progress-meta"><span className="progress-label">Stage 3 of 6 — How you work</span><span className="progress-frac">3 / 6</span></div>
-            <div className="progress-track"><div className="progress-bar" style={{width:'50%'}}></div></div>
+            <div className="progress-meta"><span className="progress-label">What you can learn</span><span className="progress-frac" id={'frac-' + CONFIDENCE_STEP}></span></div>
+            <div className="progress-track"><div className="progress-bar" id={'bar-' + CONFIDENCE_STEP}></div></div>
           </div>
-          <div className="section-eyebrow">Working style & environment</div>
-          <div className="section-title">How do you function best?</div>
-          <div className="section-sub">Career satisfaction is deeply tied to your working environment — not just the job title.</div>
-          <div className="q-card">
-            <div className="q-number">Question 9</div>
-            <div className="q-text">You perform best when:</div>
-            <div className="options" data-q="q9">
-              <button className="opt-btn" data-v="w_structure" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">There are clear rules, procedures and expectations</div></div></button>
-              <button className="opt-btn" data-v="w_autonomy" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">I have freedom to decide how I approach a problem</div></div></button>
-              <button className="opt-btn" data-v="w_collab" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">I am working closely with a team — collaboration energises me</div></div></button>
-              <button className="opt-btn" data-v="w_mission" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">I deeply believe in what I am working on — the mission matters most</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 10</div>
-            <div className="q-text">A friend comes to you with a serious personal problem. What do you do?</div>
-            <div className="options" data-q="q10">
-              <button className="opt-btn" data-v="emp_high" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Listen carefully and help them process their feelings before offering any advice</div></div></button>
-              <button className="opt-btn" data-v="emp_solve" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Listen briefly then focus on finding a practical solution</div></div></button>
-              <button className="opt-btn" data-v="emp_research" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Research the topic thoroughly so I can give the most accurate information</div></div></button>
-              <button className="opt-btn" data-v="emp_refer" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Connect them with someone more qualified to help</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 11</div>
-            <div className="q-text">Which work environment excites you most?</div>
-            <div className="options" data-q="q11">
-              <button className="opt-btn" data-v="env_clinical" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Hospital, clinic or laboratory — precise, high-stakes, helping people heal</div></div></button>
-              <button className="opt-btn" data-v="env_field" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Outside, on-site or in the field — construction, agriculture, engineering, nature</div></div></button>
-              <button className="opt-btn" data-v="env_office" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Office, institution or government — policy, administration, law, finance</div></div></button>
-              <button className="opt-btn" data-v="env_dynamic" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Dynamic, varied — studio, community, travel</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 12</div>
-            <div className="q-text">How comfortable are you with high-pressure situations where mistakes have serious consequences?</div>
-            <div className="likert-wrap" id="lk-q12">
-              {[1,2,3,4,5].map(n=><button key={n} className="likert-btn" data-q="q12" data-v={String(n)} onClick={e=>window.pickLikert(e.currentTarget)}>{n}</button>)}
-            </div>
-            <div className="likert-labels"><span>Very uncomfortable</span><span>Thrive under pressure</span></div>
-          </div>
-          <div className="err-msg" id="err-3">Please answer all questions before continuing.</div>
+          <div className="section-eyebrow">Part three</div>
+          <div className="section-title">How sure are you that you could learn to do this well?</div>
+          <div className="section-sub">With effort and teaching, not today. Students often rule out work they would be good at because nobody ever showed them they could do it, so we read this separately from what you enjoy.</div>
+          {CONFIDENCE_ITEMS.map(item => (
+            <Likert key={item.id} item={item} kind="confidence" scale={CONF_SCALE} />
+          ))}
+          <div className="err-msg" id={'err-' + CONFIDENCE_STEP}></div>
           <div className="nav-row">
-            <button className="btn btn-secondary" onClick={()=>window.goTo(2)}>← Back</button>
-            <button className="btn btn-primary" onClick={()=>window.nextStep(3,4,['q9','q10','q11','q12'])}>Continue →</button>
+            <button className="btn btn-secondary" data-back={CONFIDENCE_STEP - 1}>Back</button>
+            <button className="btn btn-primary" data-next={DREAM_STEP}>Continue</button>
           </div>
         </div>
 
-        {/* STEP 4 */}
-        <div className="step" id="step-4">
+        {/* DREAM */}
+        <div className="step" id={'step-' + DREAM_STEP}>
           <div className="progress-wrap">
-            <div className="progress-meta"><span className="progress-label">Stage 4 of 6 — Academic background</span><span className="progress-frac">4 / 6</span></div>
-            <div className="progress-track"><div className="progress-bar" style={{width:'66%'}}></div></div>
+            <div className="progress-meta"><span className="progress-label">Last one</span><span className="progress-frac" id={'frac-' + DREAM_STEP}></span></div>
+            <div className="progress-track"><div className="progress-bar" id={'bar-' + DREAM_STEP}></div></div>
           </div>
-          <div className="section-eyebrow">Education & subjects</div>
-          <div className="section-title">Tell us about your studies</div>
-          <div className="section-sub">Your stream and subject strengths directly determine which concours and programmes are open to you.</div>
+          <div className="section-eyebrow">In your own words</div>
+          <div className="section-title">Is there work you already have in mind?</div>
+          <div className="section-sub">Optional. If you name it, we check its entry rule against your record along with everything else, and tell you plainly whether it is open to you.</div>
           <div className="q-card">
-            <div className="q-number">Question 13 — Your educational system</div>
-            <div className="q-text">Which system did you study under?</div>
-            <div className="options" data-q="q13">
-              <button className="opt-btn" data-v="sys_gce" onClick={e=>{window.pickOpt(e.currentTarget);window.renderStreams('sys_gce');}}><span className="opt-letter">A</span><div><div className="opt-text">Anglophone — GCE O Levels / A Levels</div><div className="opt-sub">Cameroon GCE Board</div></div></button>
-              <button className="opt-btn" data-v="sys_bac" onClick={e=>{window.pickOpt(e.currentTarget);window.renderStreams('sys_bac');}}><span className="opt-letter">B</span><div><div className="opt-text">Francophone — BEPC / Baccalauréat</div><div className="opt-sub">Office du Baccalauréat</div></div></button>
-              <button className="opt-btn" data-v="sys_both" onClick={e=>{window.pickOpt(e.currentTarget);window.renderStreams('sys_both');}}><span className="opt-letter">C</span><div><div className="opt-text">Both systems (bilingual school)</div></div></button>
-            </div>
+            <textarea id="dream" rows={4} maxLength={300} placeholder="For example: I want to work in a hospital laboratory, or I want to build things."
+              style={{ width: '100%', padding: '14px', border: '1.5px solid var(--gray-light)', borderRadius: '8px', fontSize: '15px', fontFamily: 'inherit', color: 'var(--navy)', resize: 'vertical' }} />
+            <div className="info-note"><span>•</span><span>Write in English or French. Either is fine.</span></div>
           </div>
-          <div className="q-card" id="stream-card">
-            <div className="q-number">Question 14 — Your stream</div>
-            <div className="q-text">What stream / series are you in?</div>
-            <div className="stream-grid" id="stream-grid"></div>
-          </div>
-          <div className="q-card" id="subjects-card" style={{display:'none'}}>
-            <div className="q-number">Question 15 — Your strongest subjects</div>
-            <div className="q-text">Which subjects do you genuinely excel in? <span style={{color:'var(--gray-text)',fontWeight:'400',fontSize:'14px'}}>(Select all that apply)</span></div>
-            <div className="subject-grid" id="subject-chips"></div>
-            <div className="info-note"><span style={{color:'var(--amber)'}}>ⓘ</span><span>Select subjects where you consistently perform well — not just ones you enjoy.</span></div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 16 — Academic performance</div>
-            <div className="q-text">How would you honestly describe your overall academic performance?</div>
-            <div className="options" data-q="q16">
-              <button className="opt-btn" data-v="perf_excellent" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Excellent — I regularly top my class or score very highly</div></div></button>
-              <button className="opt-btn" data-v="perf_good" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Good — I perform above average consistently</div></div></button>
-              <button className="opt-btn" data-v="perf_average" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Average — I pass but do not stand out academically</div></div></button>
-              <button className="opt-btn" data-v="perf_improving" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">I have struggled but I am working hard and improving</div></div></button>
-            </div>
-          </div>
-          <div className="err-msg" id="err-4">Please answer all questions and select at least one subject.</div>
+          <div className="err-msg" id={'err-' + DREAM_STEP}></div>
           <div className="nav-row">
-            <button className="btn btn-secondary" onClick={()=>window.goTo(3)}>← Back</button>
-            <button className="btn btn-primary" onClick={()=>window.nextStep(4,5,['q13','q16'])}>Continue →</button>
+            <button className="btn btn-secondary" data-back={DREAM_STEP - 1}>Back</button>
+            <button className="btn btn-primary" id="submit-btn">See my matches</button>
           </div>
         </div>
 
-        {/* STEP 5 */}
-        <div className="step" id="step-5">
-          <div className="progress-wrap">
-            <div className="progress-meta"><span className="progress-label">Stage 5 of 6 — Ambitions & realities</span><span className="progress-frac">5 / 6</span></div>
-            <div className="progress-track"><div className="progress-bar" style={{width:'83%'}}></div></div>
-          </div>
-          <div className="section-eyebrow">Ambitions & real-world context</div>
-          <div className="section-title">What does your future look like?</div>
-          <div className="section-sub">These questions help us give you realistic, not just idealistic, matches for Cameroon's context.</div>
-          <div className="q-card">
-            <div className="q-number">Question 17</div>
-            <div className="q-text">How many years are you willing to study after secondary school?</div>
-            <div className="options" data-q="q17">
-              <button className="opt-btn" data-v="study_2" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">1–2 years — I want to enter the workforce quickly</div><div className="opt-sub">BTS, DUT, professional certificates</div></div></button>
-              <button className="opt-btn" data-v="study_3" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">3 years — a bachelor's degree or equivalent</div><div className="opt-sub">Licence / BSc</div></div></button>
-              <button className="opt-btn" data-v="study_5" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">4–5 years — I am willing to invest in a longer qualification</div><div className="opt-sub">Master's, grandes écoles, engineering</div></div></button>
-              <button className="opt-btn" data-v="study_7plus" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">6 years or more — I want the highest professional qualification</div><div className="opt-sub">Medicine, law, doctorate</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 18</div>
-            <div className="q-text">Where do you see yourself working in the future?</div>
-            <div className="options" data-q="q18">
-              <button className="opt-btn" data-v="loc_cameroon" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">In Cameroon — I want to build my career here and serve my country</div></div></button>
-              <button className="opt-btn" data-v="loc_africa" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Across Africa — I see opportunities continent-wide</div></div></button>
-              <button className="opt-btn" data-v="loc_global" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Internationally — I want a global career</div></div></button>
-              <button className="opt-btn" data-v="loc_open" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">I am open — wherever the best opportunities are</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 19</div>
-            <div className="q-text">Which challenge in Cameroon concerns you most — and that you could see yourself working to solve?</div>
-            <div className="options" data-q="q19">
-              <button className="opt-btn" data-v="ch_health" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Healthcare access — too many people die from preventable diseases</div></div></button>
-              <button className="opt-btn" data-v="ch_edu" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Education quality — too many young people lack access to good teaching</div></div></button>
-              <button className="opt-btn" data-v="ch_econ" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Economic development — unemployment and poverty need structural solutions</div></div></button>
-              <button className="opt-btn" data-v="ch_infra" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Infrastructure & technology — we need better roads, energy, and digital systems</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 20</div>
-            <div className="q-text">How important is a guaranteed government salary (fonctionnaire position) to you?</div>
-            <div className="likert-wrap" id="lk-q20">
-              {[1,2,3,4,5].map(n=><button key={n} className="likert-btn" data-q="q20" data-v={String(n)} onClick={e=>window.pickLikert(e.currentTarget)}>{n}</button>)}
-            </div>
-            <div className="likert-labels"><span>Not important</span><span>Top priority</span></div>
-          </div>
-          <div className="err-msg" id="err-5">Please answer all questions before continuing.</div>
-          <div className="nav-row">
-            <button className="btn btn-secondary" onClick={()=>window.goTo(4)}>← Back</button>
-            <button className="btn btn-primary" onClick={()=>window.nextStep(5,6,['q17','q18','q19','q20'])}>Continue →</button>
-          </div>
-        </div>
-
-        {/* STEP 6 */}
-        <div className="step" id="step-6">
-          <div className="progress-wrap">
-            <div className="progress-meta"><span className="progress-label">Stage 6 of 6 — Final scenarios</span><span className="progress-frac">6 / 6</span></div>
-            <div className="progress-track"><div className="progress-bar" style={{width:'100%'}}></div></div>
-          </div>
-          <div className="section-eyebrow">Real-world scenarios</div>
-          <div className="section-title">How would you react?</div>
-          <div className="section-sub">These final scenarios reveal things about you that standard questions cannot.</div>
-          <div className="q-card">
-            <div className="q-number">Question 21</div>
-            <div className="q-scenario">You are walking through your neighbourhood and find a child sitting alone, crying. They cannot understand what their teacher taught and are afraid of failing.</div>
-            <div className="q-text">What is your natural response?</div>
-            <div className="options" data-q="q21">
-              <button className="opt-btn" data-v="sc1_teach" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Sit with them and explain the topic in a simpler way — I enjoy teaching</div></div></button>
-              <button className="opt-btn" data-v="sc1_system" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Think about why so many students face this — and what systemic change could fix it</div></div></button>
-              <button className="opt-btn" data-v="sc1_comfort" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Comfort them emotionally first — make sure they feel better before anything else</div></div></button>
-              <button className="opt-btn" data-v="sc1_resource" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Find them a proper tutor or resource — connect them with the right help</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 22</div>
-            <div className="q-scenario">There is a shortage of nurses at a rural health centre. Three patients need attention at once: one is in severe pain, one needs urgent test results explained, one needs an IV inserted.</div>
-            <div className="q-text">What does this scenario make you feel?</div>
-            <div className="options" data-q="q22">
-              <button className="opt-btn" data-v="sc2_energised" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Energised — this is exactly the kind of challenge I would want to rise to</div></div></button>
-              <button className="opt-btn" data-v="sc2_important" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">This kind of work feels deeply important to me, even if stressful</div></div></button>
-              <button className="opt-btn" data-v="sc2_system" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">I would rather fix the system that causes this shortage than be in that room</div></div></button>
-              <button className="opt-btn" data-v="sc2_notme" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">This does not appeal to me — I am better suited to a different kind of work</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 23</div>
-            <div className="q-scenario">Your town's market has poor waste management causing flooding every rainy season. You have been asked to propose a solution to the local council.</div>
-            <div className="q-text">What kind of solution would you naturally propose?</div>
-            <div className="options" data-q="q23">
-              <button className="opt-btn" data-v="sc3_tech" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">A drainage and engineering infrastructure plan — solve it with physical design</div></div></button>
-              <button className="opt-btn" data-v="sc3_policy" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">A policy and enforcement framework — change the rules and hold people accountable</div></div></button>
-              <button className="opt-btn" data-v="sc3_community" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">A community education programme — change minds and habits</div></div></button>
-              <button className="opt-btn" data-v="sc3_business" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">A waste-to-revenue business model — make clean-up financially sustainable</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 24</div>
-            <div className="q-text">You get a surprise free week with no obligations. How do you naturally spend it?</div>
-            <div className="options" data-q="q24">
-              <button className="opt-btn" data-v="free_create" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">A</span><div><div className="opt-text">Working on a creative project — writing, music, design, or building something</div></div></button>
-              <button className="opt-btn" data-v="free_learn" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">B</span><div><div className="opt-text">Diving deep into a subject I have always been curious about</div></div></button>
-              <button className="opt-btn" data-v="free_social" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">C</span><div><div className="opt-text">Organising activities and spending quality time with people</div></div></button>
-              <button className="opt-btn" data-v="free_plan" onClick={e=>window.pickOpt(e.currentTarget)}><span className="opt-letter">D</span><div><div className="opt-text">Planning and strategising — setting goals for the future</div></div></button>
-            </div>
-          </div>
-          <div className="q-card">
-            <div className="q-number">Question 25 — Open reflection</div>
-            <div className="q-text">If money, difficulty, and social pressure were not factors — what would you most want to do with your life?</div>
-            <textarea id="q25-text" placeholder="Write freely — this is the most important question. There are no wrong answers." style={{width:'100%',minHeight:'90px',borderRadius:'8px',border:'1.5px solid var(--gray-light)',padding:'12px 14px',fontFamily:'inherit',fontSize:'14px',color:'var(--navy)',background:'var(--cream)',resize:'vertical',lineHeight:'1.6'}} onChange={e=>{window._answers=window._answers||{};window._answers['q25']=e.target.value;}}></textarea>
-          </div>
-          <div className="err-msg" id="err-6">Please answer all questions before submitting.</div>
-          <div className="nav-row">
-            <button className="btn btn-secondary" onClick={()=>window.goTo(5)}>← Back</button>
-            <button className="btn btn-primary" style={{background:'var(--amber)',color:'var(--navy)',borderColor:'var(--amber)',fontWeight:'700'}} onClick={()=>window.submitAssessment()}>Get my results →</button>
-          </div>
-        </div>
-
-        {/* STEP 7 — LOADING */}
-        <div className="step" id="step-7">
+        {/* LOADING */}
+        <div className="step" id={'step-' + LOADING_STEP}>
           <div className="loading-wrap">
             <div className="loader-ring"></div>
-            <div className="loading-title">Analysing your profile…</div>
-            <div className="loading-sub">Our AI is mapping you to Cameroon's career landscape</div>
-            <div style={{marginTop:'24px'}}>
-              {['Reading your personality profile','Mapping your Holland RIASEC codes','Aligning your values and motivations','Cross-referencing Cameroon\'s concours system','Calculating compatibility scores','Preparing your personalised report'].map((s,i)=>
-                <div key={i} className="load-stage" id={`ls-${i}`}><span className="load-dot"></span>{s}</div>
-              )}
+            <div className="loading-title">Checking your record against the rules</div>
+            <div className="loading-sub" id="load-sub">This part is not guesswork. It is arithmetic.</div>
+            <div style={{ maxWidth: '320px', margin: '28px auto 0', textAlign: 'left' }}>
+              <div className="load-stage active" id="stage-0"><span className="load-dot"></span><span>Reading your subjects and sittings</span></div>
+              <div className="load-stage" id="stage-1"><span className="load-dot"></span><span>Testing every programme we hold a rule for</span></div>
+              <div className="load-stage" id="stage-2"><span className="load-dot"></span><span>Asking Skylar to explain the result</span></div>
             </div>
           </div>
         </div>
 
-        {/* STEP 8 — RESULTS */}
-        <div className="step" id="step-8">
+        {/* RESULTS */}
+        <div className="step" id={'step-' + RESULT_STEP}>
           <div className="result-hero">
-            <div className="eyebrow">Your career match report</div>
-            <h2 id="result-headline">Your results are ready</h2>
-            <p id="result-summary"></p>
-            <div className="profile-badges" id="profile-badges"></div>
+            <div className="eyebrow">Your match</div>
+            <h2 id="r-headline">Your results</h2>
+            <p id="r-summary"></p>
+            <div className="profile-badges" id="r-badges"></div>
           </div>
-          <div className="careers-label">Your matches — ranked by compatibility</div>
-          <div id="career-cards"></div>
-          <div id="results-note" className="results-note" style={{display:'none'}}>Skylar could not finish every explanation this time. Your matches, scores and exam facts above are complete. You can retake the assessment later for the full report.</div>
-          <div className="result-footer">
-            <p>These results are based on your full psychological and academic profile.<br/>Discuss them with a Skyline Academy counsellor to plan your next steps.</p>
+          <div id="r-warnings"></div>
+          <div className="profile-card" id="r-profile"></div>
+          <div id="r-matches"></div>
+          <div id="r-closed"></div>
+          <div id="r-pay"></div>
+          <div className="share-box">
+            <div className="share-title">Keep this</div>
+            <div className="share-text">Nothing is saved when you close the page. Print it, or copy a short version to send to a parent or a teacher.</div>
             <div className="footer-btns">
-              <button className="btn btn-secondary" onClick={()=>window.restart()}>↩ Retake assessment</button>
-              <a href="/concours" className="btn-outline-navy">📋 Explore Concours Guide</a>
-              <button className="btn-amber" onClick={()=>window.print()}>Print / Save results</button>
+              <button className="btn-outline-navy" id="print-btn">Print or save as PDF</button>
+              <button className="btn-outline-navy" id="copy-btn">Copy a short summary</button>
+            </div>
+          </div>
+          <div className="result-footer">
+            <p>Interests keep moving at your age. Take this again in a year, and before you register for a concours check the current notice, because the rules are reissued every session.</p>
+            <div className="footer-btns">
+              <a href="/concours" className="btn-outline-navy">Open the Concours Guide</a>
+              <button className="btn-outline-navy" id="restart-btn">Start again</button>
             </div>
           </div>
         </div>
-
       </div>
 
+
       <script dangerouslySetInnerHTML={{__html:`
-        window._answers = {};
-        window._selectedSubjects = [];
-        window._selectedStream = null;
+        var FIRST_INTEREST_STEP = 3;
+        var CONFIDENCE_STEP = 8;
+        var DREAM_STEP = 9;
+        var LOADING_STEP = 10;
+        var RESULT_STEP = 11;
+        var TOTAL_STEPS = 9;
+        var INTEREST_IDS = ["r1", "i1", "a1", "s1", "e1", "c1", "r2", "i2", "a2", "s2", "e2", "c2", "r3", "i3", "a3", "s3", "e3", "c3", "r4", "i4", "a4", "s4", "e4", "c4", "r5", "i5", "a5", "s5", "e5", "c5"];
+        var CONFIDENCE_IDS = ["cf_r", "cf_i", "cf_a", "cf_s", "cf_e", "cf_c"];
+        var PAGE_ITEMS = [["r1", "i1", "a1", "s1", "e1", "c1"], ["r2", "i2", "a2", "s2", "e2", "c2"], ["r3", "i3", "a3", "s3", "e3", "c3"], ["r4", "i4", "a4", "s4", "e4", "c4"], ["r5", "i5", "a5", "s5", "e5", "c5"]];
 
-        // AI text must never be inserted as raw HTML.
-        const esc = function(v) {
-          return String(v == null ? '' : v).replace(/[&<>"']/g, function(ch) {
-            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+        var A = { interest: {}, confidence: {} };
+        var R = { subsystem: null, status: null, series: null, al: [], ol: [], alSitting: {}, olSitting: {}, alOne: true, olOne: true, birthYear: null, examYear: null };
+        var PLAN = null;
+        var current = 0;
+
+        function esc(v) {
+          return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
           });
-        };
-        const pct = function(v) {
-          const n = Number(v);
-          return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
-        };
+        }
+        function el(id) { return document.getElementById(id); }
+        function ping(name, props) { try { if (window.track) window.track(name, props || {}); } catch (e) {} }
 
-        const STREAMS = {
-          sys_gce: [
-            {id:'gce_science',label:'Science',badge:'GCE S',subs:'Biology, Chemistry, Physics, Maths, Further Maths',subjects:['Biology','Chemistry','Physics','Mathematics','Further Mathematics','Computer Science','Technical Drawing','Agricultural Science']},
-            {id:'gce_arts',label:'Arts',badge:'GCE A',subs:'Literature, History, Geography, Religious Studies, French',subjects:['Literature in English','History','Geography','Religious Studies','French','Government','Logic & Philosophy','Economics']},
-            {id:'gce_tech',label:'Technical',badge:'GCE T',subs:'Technical Drawing, Workshop, Building, Electrical',subjects:['Technical Drawing','Workshop Technology','Building Construction','Electrical Installation','Home Economics','Computer Science','Mathematics','Physics']},
-            {id:'gce_comm',label:'Commercial',badge:'GCE C',subs:'Accounts, Commerce, Economics, Business Maths, Law',subjects:['Principles of Accounts','Commerce','Business Mathematics','Economics','Commercial Law','Office Practice','French','English Language']}
-          ],
-          sys_bac: [
-            {id:'bac_c',label:'Série C',badge:'BAC C',subs:'Maths, Physique-Chimie, Sciences',subjects:['Mathématiques','Physique-Chimie','SVT','Informatique','Philosophie','Français']},
-            {id:'bac_d',label:'Série D',badge:'BAC D',subs:'SVT, Chimie, Maths, Physique',subjects:['SVT','Chimie','Mathématiques','Physique','Géographie','Français']},
-            {id:'bac_a',label:'Série A',badge:'BAC A',subs:'Littérature, Philosophie, Histoire, Langues',subjects:['Philosophie','Histoire-Géographie','Littérature française','Langues vivantes','Latin','Sciences économiques']},
-            {id:'bac_g',label:'Série G',badge:'BAC G',subs:'Comptabilité, Économie, Gestion, Commerce',subjects:['Comptabilité','Économie générale','Droit','Informatique de gestion','Commerce','Mathématiques']},
-            {id:'bac_f',label:'Série F (Technique)',badge:'BAC F',subs:'Génie civil, Électronique, Mécanique',subjects:['Dessin technique','Construction mécanique','Électronique','Génie civil','Mathématiques techniques','Sciences physiques']}
-          ],
-          sys_both: [
-            {id:'both_sci',label:'Science / Série C or D',badge:'SCI',subs:'Biology/SVT, Chemistry/Chimie, Physics, Maths',subjects:['Biology/SVT','Chemistry/Chimie','Physics/Physique','Mathematics','Further Maths','Computer Science']},
-            {id:'both_arts',label:'Arts / Série A',badge:'ARTS',subs:'Literature, History, Philosophy, Languages',subjects:['Literature in English','Histoire-Géographie','Philosophie','French','Religious Studies','Economics']},
-            {id:'both_comm',label:'Commercial / Série G',badge:'COMM',subs:'Accounts/Comptabilité, Commerce, Economics',subjects:['Principles of Accounts','Comptabilité','Commerce','Economics','Business Maths','Droit']},
-            {id:'both_tech',label:'Technical / Série F',badge:'TECH',subs:'Technical Drawing, Workshop, Construction',subjects:['Technical Drawing','Workshop Technology','Electrical Installation','Building Construction','Mathematics','Physics']}
-          ]
-        };
-
-        window.goTo = function(n) {
-          document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
-          document.getElementById('step-'+n).classList.add('active');
-          window.scrollTo({top:0,behavior:'smooth'});
-        };
-
-        window.pickOpt = function(btn) {
-          const container = btn.closest('[data-q]');
-          if (!container) return;
-          const q = container.dataset.q;
-          container.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('selected'));
-          btn.classList.add('selected');
-          window._answers[q] = btn.dataset.v;
-        };
-
-        window.pickLikert = function(btn) {
-          const q = btn.dataset.q;
-          document.querySelectorAll('.likert-btn[data-q="'+q+'"]').forEach(b=>b.classList.remove('selected'));
-          btn.classList.add('selected');
-          window._answers[q] = btn.dataset.v;
-        };
-
-        window.renderStreams = function(sys) {
-          const grid = document.getElementById('stream-grid');
-          grid.innerHTML = '';
-          window._selectedStream = null;
-          window._selectedSubjects = [];
-          document.getElementById('subjects-card').style.display = 'none';
-          (STREAMS[sys]||[]).forEach(st=>{
-            const btn = document.createElement('button');
-            btn.className = 'stream-card';
-            btn.innerHTML = '<span class="stream-badge">'+st.badge+'</span><div class="stream-title">'+st.label+'</div><div class="stream-subs">'+st.subs+'</div>';
-            btn.onclick = ()=>{
-              document.querySelectorAll('.stream-card').forEach(b=>b.classList.remove('selected'));
-              btn.classList.add('selected');
-              window._selectedStream = st.label;
-              window._answers['stream'] = st.id;
-              window.renderSubjects(st.subjects);
-            };
-            grid.appendChild(btn);
-          });
-        };
-
-        window.renderSubjects = function(subs) {
-          const card = document.getElementById('subjects-card');
-          const grid = document.getElementById('subject-chips');
-          card.style.display = 'block';
-          grid.innerHTML = '';
-          window._selectedSubjects = [];
-          subs.forEach(s=>{
-            const btn = document.createElement('button');
-            btn.className = 'subject-chip';
-            btn.textContent = s;
-            btn.onclick = ()=>{
-              if (btn.classList.contains('selected')) {
-                btn.classList.remove('selected');
-                window._selectedSubjects = window._selectedSubjects.filter(x=>x!==s);
-              } else {
-                btn.classList.add('selected');
-                window._selectedSubjects.push(s);
-              }
-              window._answers['subjects'] = window._selectedSubjects.join(', ');
-            };
-            grid.appendChild(btn);
-          });
-        };
-
-        window.nextStep = function(from, to, qs) {
-          const errEl = document.getElementById('err-'+from);
-          if (from === 4) {
-            if (!window._answers['q13'] || !window._selectedStream || window._selectedSubjects.length===0 || !window._answers['q16']) {
-              errEl.style.display='block'; return;
-            }
-          } else if (qs.some(q=>!window._answers[q])) {
-            errEl.style.display='block'; return;
+        function show(step) {
+          var all = document.querySelectorAll('.step');
+          for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+          var target = el('step-' + step);
+          if (target) target.classList.add('active');
+          current = step;
+          if (step >= 1 && step <= TOTAL_STEPS) {
+            var frac = el('frac-' + step);
+            var bar = el('bar-' + step);
+            if (frac) frac.textContent = 'Step ' + step + ' of ' + TOTAL_STEPS;
+            if (bar) bar.style.width = Math.round((step / TOTAL_STEPS) * 100) + '%';
           }
-          errEl.style.display='none';
-          window.goTo(to);
-        };
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
 
-        window.submitAssessment = function() {
-          const q25 = document.getElementById('q25-text').value.trim();
-          window._answers['q25'] = q25;
-          const required = ['q21','q22','q23','q24'];
-          if (required.some(q=>!window._answers[q]) || !q25) {
-            document.getElementById('err-6').style.display='block'; return;
+        function fail(step, message) {
+          var box = el('err-' + step);
+          if (!box) return;
+          box.textContent = message;
+          box.style.display = 'block';
+        }
+        function clearFail(step) {
+          var box = el('err-' + step);
+          if (box) box.style.display = 'none';
+        }
+
+        function renderSittings(which) {
+          var host = el(which + '-sittings');
+          var list = which === 'al' ? R.al : R.ol;
+          var store = which === 'al' ? R.alSitting : R.olSitting;
+          var html = '';
+          for (var i = 0; i < list.length; i++) {
+            var name = list[i];
+            var pick = store[name] || 's1';
+            html += '<div class="sitting-row"><span class="sitting-name">' + esc(name) + '</span><span class="sitting-pick">'
+              + '<button type="button" data-sit="' + which + '|' + esc(name) + '|s1" class="' + (pick === 's1' ? 'on' : '') + '">First</button>'
+              + '<button type="button" data-sit="' + which + '|' + esc(name) + '|s2" class="' + (pick === 's2' ? 'on' : '') + '">Second</button>'
+              + '</span></div>';
           }
-          document.getElementById('err-6').style.display='none';
-          if (window._submitting) return;
-          // Restore the loading screen in case an earlier attempt replaced it with an error.
-          const wrap = document.querySelector('#step-7 .loading-wrap');
-          if (window._loadingHTML) wrap.innerHTML = window._loadingHTML; else window._loadingHTML = wrap.innerHTML;
-          window.goTo(7);
-          window.animateLoadStages();
-          window.callAPI();
-        };
+          host.innerHTML = html || '<div class="sitting-name" style="opacity:.6">Tick your subjects first.</div>';
+        }
 
-        window.animateLoadStages = function() {
-          let i=0;
-          const iv = setInterval(()=>{
-            if(i>0){const prev=document.getElementById('ls-'+(i-1));if(prev){prev.classList.remove('active');prev.classList.add('done');}}
-            const cur=document.getElementById('ls-'+i);
-            if(cur){cur.classList.add('active');}
-            i++;
-            if(i>5)clearInterval(iv);
-          },1800);
-        };
+        document.addEventListener('click', function (event) {
+          var node = event.target.closest ? event.target.closest('button, [data-next], [data-back]') : null;
+          if (!node) return;
 
-        window.callAPI = async function() {
-          window._submitting = true;
-          const slowTimer = setTimeout(function() {
-            const sub = document.querySelector('#step-7 .loading-sub');
-            if (sub) sub.textContent = 'Still working. When many students are online this can take a little longer, so please keep this page open.';
-          }, 25000);
-          let shown = false;
-          try {
-            const res = await fetch('/api/match',{
-              method:'POST',
-              headers:{'Content-Type':'application/json'},
-              body: JSON.stringify({type:'match', profile:window._answers, stream:true})
-            });
-            const kind = res.headers.get('content-type') || '';
-            if (!res.ok || kind.indexOf('ndjson') === -1) {
-              let data = null;
-              try { data = await res.json(); } catch (_) { data = null; }
-              if (!res.ok || !data || data.error) {
-                const fallback = res.status === 504 ? 'Skylar took too long to answer. Please try again.' : 'Server error ' + res.status + '. Please try again.';
-                throw new Error((data && data.error) || fallback);
-              }
-              window.renderResults(data, false);
-              shown = true;
-              window.finishResults(false);
-              return;
-            }
-            // Streamed answer: the matches arrive first, then one explanation at a time.
-            let finished = false;
-            await window.readLines(res, function(line) {
-              if (!line.trim()) return;
-              const ev = JSON.parse(line);
-              if (ev.type === 'plan') { window.renderResults(ev.data, true); shown = true; }
-              else if (ev.type === 'career') window.fillCareer(ev.index, ev.data, ev.error);
-              else if (ev.type === 'done') finished = true;
-            });
-            if (!shown) throw new Error('Skylar did not send any results. Please try again.');
-            window.finishResults(!finished);
-          } catch(e) {
-            if (shown) {
-              window.finishResults(true);
-            } else {
-              document.querySelector('#step-7 .loading-wrap').innerHTML =
-                '<div style="background:var(--red-light);border:1px solid #f5c6c4;color:var(--red);padding:20px;border-radius:12px;text-align:center"><strong>Something went wrong.</strong><br/>'+esc(e.message||'Please try again.')+'<br/><br/><button class="btn btn-secondary" onclick="window.goTo(6)" style="margin:0 auto;display:block">← Go back and retry</button></div>';
-            }
-          } finally {
-            clearTimeout(slowTimer);
-            window._submitting = false;
-          }
-        };
+          if (node.id === 'start-btn') { ping('assessment_start'); show(1); return; }
+          if (node.id === 'restart-btn') { location.reload(); return; }
+          if (node.id === 'print-btn') { window.print(); return; }
+          if (node.id === 'copy-btn') { copySummary(); return; }
+          if (node.id === 'submit-btn') { submit(); return; }
 
-        // Reads a streamed response one line at a time. Browsers without stream
-        // support simply get the whole answer at the end.
-        window.readLines = async function(res, handle) {
-          if (!res.body || !res.body.getReader || typeof TextDecoder === 'undefined') {
-            (await res.text()).split('\\n').forEach(handle);
+          if (node.dataset.subsystem) {
+            R.subsystem = node.dataset.subsystem;
+            el('sub-anglophone').classList.toggle('selected', R.subsystem === 'anglophone');
+            el('sub-francophone').classList.toggle('selected', R.subsystem === 'francophone');
+            el('panel-anglophone').style.display = R.subsystem === 'anglophone' ? 'block' : 'none';
+            el('panel-francophone').style.display = R.subsystem === 'francophone' ? 'block' : 'none';
+            clearFail(1);
             return;
           }
-          const reader = res.body.getReader();
-          const decoder = new TextDecoder();
-          let buf = '';
-          for (;;) {
-            const part = await reader.read();
-            if (part.done) break;
-            buf += decoder.decode(part.value, {stream:true});
-            let nl = buf.indexOf('\\n');
-            while (nl >= 0) {
-              handle(buf.slice(0, nl));
-              buf = buf.slice(nl + 1);
-              nl = buf.indexOf('\\n');
-            }
-          }
-          buf += decoder.decode();
-          handle(buf);
-        };
-
-        window.renderResults = function(data, streaming) {
-          document.getElementById('result-headline').textContent = data.headline||'Your career matches are ready';
-          document.getElementById('result-summary').textContent = data.summary||'';
-          const badges = document.getElementById('profile-badges');
-          badges.innerHTML='';
-          (data.profile_tags||[]).forEach(tag=>{
-            const b=document.createElement('span');
-            b.className='profile-badge';
-            b.textContent=tag;
-            badges.appendChild(b);
-          });
-          const note = document.getElementById('results-note');
-          if (note) note.style.display = 'none';
-          const container = document.getElementById('career-cards');
-          container.innerHTML='';
-          const sorted=(data.careers||[]).map((c,i)=>Object.assign({},c,{score:pct(c.score), idx:(c.index==null?i:c.index)})).sort((a,b)=>b.score-a.score);
-          window._results = {top: sorted[0] || null, tracked: false};
-          sorted.forEach((c,i)=>{
-            const isTop=i===0;
-            const sc=c.score>=75?'high':c.score>=55?'mid':'';
-            const bc=c.score>=75?'bar-green':c.score>=55?'bar-amber':'bar-navy';
-            const cd=c.concours_detail||{};
-            const card=document.createElement('div');
-            card.className='career-card'+(isTop?' top-match':'');
-            card.dataset.idx=String(c.idx);
-            card.dataset.pos=String(i);
-
-            // Exam facts come from Skyline's knowledge base, attached by the server.
-            const cdItems=[
-              ['Exam format',cd.exam_format],
-              ['Places',cd.places],
-              ['Centres',cd.centres],
-              ['Fee',cd.fee],
-              ['Age limit',cd.age_limit],
-              ['Exam date',cd.exam_date],
-              ['Key subjects',(cd.key_subjects||[]).join(', ')],
-              ['Eligibility',cd.eligibility],
-              ['Registration',cd.registration],
-              ['Good to know',cd.notes]
-            ].filter(function(item){ return item[1]; });
-
-            const cdHTML = cdItems.length
-              ? '<div class="concours-detail-box"><div class="concours-detail-title">📋 '+esc(cd.exam || 'Concours at a glance')+'</div><div class="concours-detail-grid">'+
-                cdItems.map(function(item){ return '<div class="cd-item"><div class="cd-label">'+esc(item[0])+'</div><div class="cd-value">'+esc(item[1])+'</div></div>'; }).join('')+
-                '</div></div>'
-              : '';
-
-            const dim = function(pre, label){
-              return '<div class="dim-bar-item"><div class="dim-bar-label">'+label+'</div><div class="dim-bar-track"><div class="dim-bar-fill" id="'+pre+'-'+i+'" data-w="0%"></div></div></div>';
-            };
-
-            card.innerHTML=
-              (isTop?'<div class="top-badge-pill">★ Best match</div>':'')+
-              '<div class="card-top"><div>'+
-              '<div class="career-title">'+esc(c.title)+'</div>'+
-              '<div class="career-field">'+esc(c.field)+(c.civil_service?' · Fonctionnaire track':'')+'<span class="c-duration"></span></div>'+
-              '</div><div class="score-circle '+sc+'"><div class="score-num" id="sn-'+i+'">0</div><div class="score-pct">match</div></div></div>'+
-              '<div class="bar-wrap"><div class="bar-label"><span>Overall compatibility</span><span>'+c.score+'%</span></div><div class="bar-track"><div class="bar-fill '+bc+'" id="bf-'+i+'" style="width:0%"></div></div></div>'+
-              '<div class="dim-bars">'+dim('dp','Personality')+dim('dv','Values')+dim('da','Academic fit')+'</div>'+
-              '<div class="card-why pending" style="margin-top:14px"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton short"></span><span class="why-wait">Skylar is writing why this career fits you…</span></div>'+
-              '<div class="concours-label" style="margin-top:8px">How to enter in Cameroon</div>'+
-              '<div class="concours-chips">'+(c.concours||[]).map(x=>'<span class="concours-chip">'+esc(x)+'</span>').join('')+'</div>'+
-              '<div class="entry-path"></div>'+
-              cdHTML+
-              '<div class="c-global"></div>';
-            container.appendChild(card);
-            if (!streaming) {
-              const ready = typeof c.why === 'string' && c.why !== '';
-              window.fillCareer(c.idx, ready ? c : null, ready ? '' : 'Skylar could not finish this explanation. Please try again later.');
-            }
-          });
-          window.goTo(8);
-          setTimeout(()=>{
-            sorted.forEach((c,i)=>{
-              setTimeout(()=>{
-                const card=container.children[i];
-                if(card)card.classList.add('visible');
-                window.animNum('sn-'+i,0,c.score,900);
-                const bf=document.getElementById('bf-'+i);if(bf)bf.style.width=c.score+'%';
-                ['dp','dv','da'].forEach(pre=>{const el=document.getElementById(pre+'-'+i);if(el)el.style.width=el.dataset.w;});
-              },i*180);
-            });
-          },200);
-        };
-
-        // Adds one career's explanation once Skylar has written it.
-        window.fillCareer = function(idx, d, error) {
-          const card = document.querySelector('#career-cards .career-card[data-idx="'+Number(idx)+'"]');
-          if (!card) return;
-          const why = card.querySelector('.card-why');
-          if (!why || !why.classList.contains('pending')) return;
-          why.classList.remove('pending');
-          if (!d) {
-            why.classList.add('missing');
-            why.textContent = error || 'Skylar could not finish this explanation.';
+          if (node.dataset.status) {
+            R.status = node.dataset.status;
+            var row = el('status-row').querySelectorAll('button');
+            for (var i = 0; i < row.length; i++) row[i].classList.toggle('selected', row[i].dataset.status === R.status);
+            clearFail(1);
             return;
           }
-          why.textContent = d.why || '';
-          if (d.duration) card.querySelector('.c-duration').textContent = ' · ' + d.duration;
-          if (d.entry_path) card.querySelector('.entry-path').innerHTML = '<span class="entry-label">Route</span>'+esc(d.entry_path);
-          if (d.global_perspective) card.querySelector('.c-global').innerHTML = '<div class="global-pill">🌍 <strong>Globally:</strong> '+esc(d.global_perspective)+'</div>';
-          const b = d.score_breakdown || {};
-          const pos = card.dataset.pos;
-          [['dp',b.personality_fit],['dv',b.values_alignment],['da',b.academic_match]].forEach(function(pair) {
-            const el = document.getElementById(pair[0]+'-'+pos);
-            if (!el) return;
-            el.dataset.w = pct(pair[1])+'%';
-            if (card.classList.contains('visible')) el.style.width = el.dataset.w;
-          });
-        };
-
-        // Runs once the answer is complete, or when the connection ends early.
-        window.finishResults = function(incomplete) {
-          const waiting = document.querySelectorAll('#career-cards .card-why.pending');
-          waiting.forEach(function(el) {
-            window.fillCareer(el.closest('.career-card').dataset.idx, null, 'Skylar could not finish this explanation. Please try again later.');
-          });
-          const missing = document.querySelectorAll('#career-cards .card-why.missing').length;
-          const note = document.getElementById('results-note');
-          if (note) note.style.display = (incomplete || missing) ? 'block' : 'none';
-          const r = window._results;
-          if (window.track && r && r.top && !r.tracked) {
-            r.tracked = true;
-            window.track('career_match_completed', {top_career: r.top.title, top_field: r.top.field, stream: window._selectedStream || ''});
+          if (node.dataset.al || node.dataset.ol) {
+            var which = node.dataset.al ? 'al' : 'ol';
+            var subject = node.dataset.al || node.dataset.ol;
+            var list = which === 'al' ? R.al : R.ol;
+            var at = list.indexOf(subject);
+            if (at === -1) list.push(subject); else list.splice(at, 1);
+            node.classList.toggle('selected', at === -1);
+            renderSittings(which);
+            clearFail(2);
+            return;
           }
-        };
+          if (node.dataset.series) {
+            R.series = node.dataset.series;
+            var all = el('series-grid').querySelectorAll('button');
+            for (var s = 0; s < all.length; s++) all[s].classList.toggle('selected', all[s].dataset.series === R.series);
+            clearFail(2);
+            return;
+          }
+          if (node.dataset.sit) {
+            var parts = node.dataset.sit.split('|');
+            var store = parts[0] === 'al' ? R.alSitting : R.olSitting;
+            store[parts[1]] = parts[2];
+            renderSittings(parts[0]);
+            return;
+          }
+          if (node.dataset.item) {
+            var kind = node.dataset.kind;
+            var id = node.dataset.item;
+            A[kind][id] = Number(node.dataset.value);
+            var card = el('card-' + id);
+            var buttons = card.querySelectorAll('.likert-btn');
+            for (var b = 0; b < buttons.length; b++) buttons[b].classList.remove('selected');
+            node.classList.add('selected');
+            clearFail(current);
+            return;
+          }
+          if (node.dataset.next) { forward(Number(node.dataset.next)); return; }
+          if (node.dataset.back) { show(Number(node.dataset.back)); return; }
+        });
 
-        window.animNum = function(id,from,to,dur) {
-          const el=document.getElementById(id);if(!el)return;
-          const start=performance.now();
-          const tick=now=>{const t=Math.min((now-start)/dur,1);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-t,3)));if(t<1)requestAnimationFrame(tick);};
-          requestAnimationFrame(tick);
-        };
+        el('al-one-sitting').addEventListener('change', function (e) {
+          R.alOne = e.target.checked;
+          el('al-sittings').classList.toggle('open', !e.target.checked);
+          if (!e.target.checked) renderSittings('al');
+        });
+        el('ol-one-sitting').addEventListener('change', function (e) {
+          R.olOne = e.target.checked;
+          el('ol-sittings').classList.toggle('open', !e.target.checked);
+          if (!e.target.checked) renderSittings('ol');
+        });
+        el('birth-year').addEventListener('change', function (e) { R.birthYear = Number(e.target.value) || null; clearFail(1); });
+        el('exam-year').addEventListener('change', function (e) { R.examYear = Number(e.target.value) || null; clearFail(1); });
 
-        window.restart = function() {
-          window._answers={};window._selectedSubjects=[];window._selectedStream=null;
-          document.querySelectorAll('.opt-btn,.stream-card,.subject-chip,.likert-btn').forEach(b=>b.classList.remove('selected'));
-          document.querySelectorAll('.err-msg').forEach(e=>e.style.display='none');
-          const ta=document.getElementById('q25-text');if(ta)ta.value='';
-          document.getElementById('subjects-card').style.display='none';
-          document.getElementById('stream-grid').innerHTML='';
-          window.goTo(0);
+        function forward(next) {
+          clearFail(current);
+          if (current === 1) {
+            if (!R.subsystem) return fail(1, 'Choose the examination you sit.');
+            if (!R.status) return fail(1, 'Tell us where you are now.');
+            if (!R.birthYear) return fail(1, 'Select your year of birth. Age limits are checked against it.');
+            if (!R.examYear) return fail(1, 'Select the year of your final examination.');
+          }
+          if (current === 2) {
+            if (R.subsystem === 'francophone' && !R.series) return fail(2, 'Choose your series.');
+            if (R.subsystem === 'anglophone') {
+              if (!R.ol.length) return fail(2, 'Tick your Ordinary Level subjects. Most entry rules are written around them.');
+              if (R.status !== 'final_year' && !R.al.length) return fail(2, 'Tick your Advanced Level subjects.');
+            }
+          }
+          var page = PAGE_ITEMS[current - FIRST_INTEREST_STEP];
+          if (page) {
+            for (var i = 0; i < page.length; i++) {
+              if (A.interest[page[i]] === undefined) {
+                var card = el('card-' + page[i]);
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return fail(current, 'Answer every question on this screen. There is no wrong answer.');
+              }
+            }
+          }
+          if (current === CONFIDENCE_STEP) {
+            for (var c = 0; c < CONFIDENCE_IDS.length; c++) {
+              if (A.confidence[CONFIDENCE_IDS[c]] === undefined) return fail(current, 'Answer all six.');
+            }
+          }
+          show(next);
+        }
+
+        // ── Submit ───────────────────────────────────────────────────────────
+        function buildRecord() {
+          function withSessions(list, one, store, fallback) {
+            var out = [];
+            for (var i = 0; i < list.length; i++) {
+              var session = one ? 's1' : (store[list[i]] || 's1');
+              out.push({ subject: list[i], session: session });
+            }
+            return out;
+          }
+          return {
+            subsystem: R.subsystem,
+            status: R.status,
+            series: R.series,
+            al: withSessions(R.al, R.alOne, R.alSitting),
+            ol: withSessions(R.ol, R.olOne, R.olSitting),
+            birthYear: R.birthYear,
+            examYear: R.examYear
+          };
+        }
+
+        function stage(n) {
+          for (var i = 0; i < 3; i++) {
+            var node = el('stage-' + i);
+            if (!node) continue;
+            node.classList.toggle('done', i < n);
+            node.classList.toggle('active', i === n);
+          }
+        }
+
+        function submit() {
+          show(LOADING_STEP);
+          stage(0);
+          ping('assessment_submit', { answered: Object.keys(A.interest).length });
+          var body = {
+            interests: A.interest,
+            confidence: A.confidence,
+            record: buildRecord(),
+            dream: (el('dream').value || '').slice(0, 300),
+            stream: true
+          };
+          fetch('/api/match', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          }).then(function (response) {
+            if (!response.ok || !response.body) {
+              return response.json().then(function (data) { throw new Error(data && data.message ? data.message : 'Something went wrong.'); },
+                function () { throw new Error('Something went wrong. Please try again.'); });
+            }
+            var reader = response.body.getReader();
+            var decoder = new TextDecoder();
+            var buffer = '';
+            function pump() {
+              return reader.read().then(function (chunk) {
+                if (chunk.done) return;
+                buffer += decoder.decode(chunk.value, { stream: true });
+                var lines = buffer.split(String.fromCharCode(10));
+                buffer = lines.pop();
+                for (var i = 0; i < lines.length; i++) {
+                  var line = lines[i].trim();
+                  if (!line) continue;
+                  var event;
+                  try { event = JSON.parse(line); } catch (e) { continue; }
+                  handle(event);
+                }
+                return pump();
+              });
+            }
+            return pump();
+          }).catch(function (error) {
+            show(DREAM_STEP);
+            fail(DREAM_STEP, error.message || 'Something went wrong. Please try again.');
+          });
+        }
+
+        function handle(event) {
+          if (event.type === 'plan') {
+            PLAN = event.data;
+            stage(2);
+            renderPlan(event.data);
+            show(RESULT_STEP);
+            ping('results_shown', { code: event.data.profile.code, matches: event.data.matches.length });
+          } else if (event.type === 'header') {
+            if (event.data) applyHeader(event.data);
+            else {
+              el('r-headline').textContent = 'Your results';
+              el('r-summary').textContent = 'Skylar could not write the opening note, but everything below comes from the rules and is unaffected.';
+            }
+          } else if (event.type === 'career') {
+            applyCareer(event.index, event.data, event.error);
+          } else if (event.type === 'error') {
+            show(DREAM_STEP);
+            fail(DREAM_STEP, event.message || 'Something went wrong.');
+          }
+        }
+
+        // ── Results ──────────────────────────────────────────────────────────
+        var STATE_TEXT = {
+          eligible: ['state-eligible', 'You qualify'],
+          pending_result: ['state-pending', 'Open, once your result is out'],
+          not_checkable: ['state-unknown', 'Rule not confirmed'],
+          not_eligible: ['state-closed', 'Closed by a rule']
         };
+        var BAND_TEXT = { strong: 'Strong fit', possible: 'Possible fit', weak: 'Weak fit' };
+
+        function routeBox(career, open) {
+          var p = career.pathway;
+          if (!p) return '';
+          var html = '<details class="route-box"' + (open ? ' open' : '') + '><summary class="route-title" style="cursor:pointer;list-style:revert">The route, and the rule behind it</summary>';
+          html += '<div class="route-line"><span class="k">Programme</span>' + esc(p.programme) + '</div>';
+          html += '<div class="route-line"><span class="k">Where</span>' + esc(p.institution) + '</div>';
+          if (p.places && p.places.toLowerCase().indexOf('not limited') === -1) {
+            html += '<div class="route-line"><span class="k">Places</span>' + esc(p.places) + '</div>';
+          }
+          if (p.ageMax) html += '<div class="route-line"><span class="k">Age limit</span>' + esc(p.ageMax) + '</div>';
+          if (p.notes && p.notes.length) {
+            for (var n = 0; n < p.notes.length; n++) html += '<div class="route-alt">' + esc(p.notes[n]) + '</div>';
+          }
+          var others = [];
+          for (var i = 0; i < (career.routes || []).length; i++) {
+            var r = career.routes[i];
+            if (r.id === p.id) continue;
+            others.push(esc(r.programme) + ' at ' + esc(r.institution) + ' (' + esc(STATE_TEXT[r.state] ? STATE_TEXT[r.state][1].toLowerCase() : r.state) + ')');
+          }
+          if (others.length) html += '<div class="route-alt"><strong>Other routes into the same work:</strong> ' + others.join('; ') + '</div>';
+          var stampBits = [];
+          if (p.ruleStatus === 'verified') stampBits.push('Read from the official notice' + (p.sessionRead ? ' for the ' + esc(p.sessionRead) + ' session' : ''));
+          else if (p.ruleStatus === 'reported') stampBits.push('Reported, not yet checked against an official notice');
+          else stampBits.push('Not yet verified by Skyline');
+          var stamp = stampBits.join(' ') + '. Rules are reissued every session, so confirm on the current notice before you register.';
+          if (p.source && p.source.indexOf('http') === 0) stamp += ' <a href="' + esc(p.source) + '" target="_blank" rel="noopener noreferrer">Source</a>';
+          html += '<div class="rule-stamp">' + stamp + '</div>';
+          html += '</details>';
+          return html;
+        }
+
+        function careerCard(career, index) {
+          var state = STATE_TEXT[career.eligibility] || STATE_TEXT.not_checkable;
+          // If every answer was the same, the profile carries no information and
+          // a fit band would be an invention. The rules still hold, so the card
+          // stays, but it does not pretend to rank.
+          var flat = PLAN && PLAN.profile && PLAN.profile.lowInformation;
+          var html = '<div class="career-card' + (index === 0 ? ' top-match' : '') + '" id="career-' + index + '">';
+          html += '<div class="card-top"><div>';
+          html += '<div class="career-title">' + esc(career.title) + '</div>';
+          html += '<div class="career-field">' + esc(career.work) + '</div>';
+          html += '</div></div>';
+          html += '<div class="chip-row">';
+          if (flat) html += '<span class="band-chip band-weak">Fit not measured</span>';
+          else html += '<span class="band-chip band-' + esc(career.band) + '">' + esc(BAND_TEXT[career.band] || career.band) + '</span>';
+          html += '<span class="state-chip ' + state[0] + '">' + esc(state[1]) + '</span></div>';
+          html += '<div class="career-field" style="margin:-6px 0 12px">Training: ' + esc(career.duration) + '</div>';
+          if (career.eligibility === 'not_checkable' && career.eligibilityReasons.length) {
+            html += '<div class="confidence-note">' + esc(career.eligibilityReasons[0]) + '</div>';
+          }
+          if (career.confidenceGap) {
+            html += '<div class="confidence-note">You said you enjoy this kind of work but are not sure you could learn it. That is a gap in teaching or practice, not in ability, and it is the most common reason students rule themselves out.</div>';
+          }
+          html += '<div class="card-why pending" id="why-' + index + '"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton short"></span><span class="why-wait">Skylar is writing this part.</span></div>';
+          html += '<div class="entry-path" id="next-' + index + '"></div>';
+          html += routeBox(career, index === 0);
+          html += '<div class="results-note" style="margin-bottom:0">' + esc(career.reality) + '</div>';
+          html += '</div>';
+          return html;
+        }
+
+        function renderPlan(plan) {
+          var badges = '';
+          for (var i = 0; i < plan.profile.top.length; i++) {
+            var letter = plan.profile.top[i];
+            badges += '<span class="profile-badge">' + esc(plan.profile.typeNames[letter] || letter) + '</span>';
+          }
+          el('r-badges').innerHTML = badges;
+
+          var warn = '';
+          if (plan.profile.lowInformation) {
+            warn += '<div class="warn-box">Your answers were very similar to one another, so the pattern they make is weak. Read the list below as a starting point for a conversation rather than a result, and consider answering again when you have more time.</div>';
+          }
+          if (plan.closingSoon && plan.closingSoon.length) {
+            var lines = [];
+            for (var c = 0; c < plan.closingSoon.length; c++) lines.push(esc(plan.closingSoon[c]));
+            warn += '<div class="warn-box"><strong>Closing soon for you:</strong> ' + lines.join(' ') + '</div>';
+          }
+          el('r-warnings').innerHTML = warn;
+
+          var profile = '<div class="type-name" style="margin-bottom:10px">Your interest code is ' + esc(plan.profile.code) + '</div>';
+          for (var t = 0; t < plan.profile.top.length; t++) {
+            var L = plan.profile.top[t];
+            profile += '<div class="type-row"><div class="type-letter">' + esc(L) + '</div><div><div class="type-name">' + esc(plan.profile.typeNames[L] || L) + '</div><div class="type-blurb">' + esc(plan.profile.typeBlurbs[L] || '') + '</div></div></div>';
+          }
+          profile += '<div class="rule-stamp">' + esc(plan.caveat) + '</div>';
+          el('r-profile').innerHTML = profile;
+
+          var byField = {};
+          for (var m = 0; m < plan.matches.length; m++) {
+            var f = plan.matches[m].field;
+            if (!byField[f]) byField[f] = [];
+            byField[f].push({ career: plan.matches[m], index: m });
+          }
+          var html = '<div class="careers-label">What your record opens, by field</div>';
+          var order = plan.fieldOrder || Object.keys(byField);
+          for (var o = 0; o < order.length; o++) {
+            var group = byField[order[o]];
+            if (!group) continue;
+            html += '<div class="field-heading">' + esc(order[o]) + '</div>';
+            for (var g = 0; g < group.length; g++) html += careerCard(group[g].career, group[g].index);
+          }
+          el('r-matches').innerHTML = html;
+          var cards = document.querySelectorAll('.career-card');
+          for (var v = 0; v < cards.length; v++) {
+            (function (node, delay) { setTimeout(function () { node.classList.add('visible'); }, delay); })(cards[v], v * 60);
+          }
+
+          renderPay(plan.labour);
+
+          if (plan.closed && plan.closed.length) {
+            var closed = '<div class="careers-label" style="margin-top:28px">Closed to you right now, and the exact rule</div>';
+            closed += '<div class="results-note">These are not judgements about you. Each one is a line in a published entry rule, and most students only discover them on the day their file is rejected. Where the rule is a subject you do not have, sitting that subject reopens the door.</div>';
+            for (var k = 0; k < plan.closed.length; k++) {
+              var item = plan.closed[k];
+              closed += '<div class="closed-card"><div class="closed-title">' + esc(item.title) + '</div>';
+              for (var rz = 0; rz < item.eligibilityReasons.length; rz++) {
+                closed += '<div class="closed-reason">' + esc(item.eligibilityReasons[rz]) + '</div>';
+              }
+              if (item.pathway) closed += '<div class="rule-stamp">' + esc(item.pathway.programme) + ', ' + esc(item.pathway.institution) + '</div>';
+              closed += '</div>';
+            }
+            el('r-closed').innerHTML = closed;
+          }
+        }
+
+
+        // Average monthly earnings by sector, from the national survey. One bar
+        // per sector spanning the women's figure to the men's, because a single
+        // averaged number would hide the thing a student most needs to see. No
+        // chart library: this has to draw on a slow phone.
+        function renderPay(labour) {
+          if (!labour || !labour.earningsBySector) return;
+          var money = function (n) {
+            try { return Number(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' '); }
+            catch (e) { return String(n); }
+          };
+          var top = 0;
+          for (var i = 0; i < labour.earningsBySector.length; i++) {
+            top = Math.max(top, labour.earningsBySector[i].men, labour.earningsBySector[i].women);
+          }
+          var html = '<div class="pay-box"><div class="pay-title">What the pay figures actually say</div>';
+          html += '<div class="pay-lede">No reliable salary exists for a named profession in Cameroon, so anyone who quotes you one is guessing. What the national survey does measure is the average for each sector. Each bar reaches the average for men, and the darker end marks the gap to the average for women.</div>';
+          for (var k = 0; k < labour.earningsBySector.length; k++) {
+            var row = labour.earningsBySector[k];
+            var lo = Math.min(row.men, row.women);
+            var hi = Math.max(row.men, row.women);
+            var base = (lo / top) * 100;
+            var gap = Math.max(((hi - lo) / top) * 100, 1.5);
+            html += '<div class="pay-row"><div class="pay-name">' + esc(row.sector) + '</div>';
+            html += '<div class="pay-track">'
+              + '<div class="pay-base" style="width:' + base.toFixed(1) + '%"></div>'
+              + '<div class="pay-span" style="left:' + base.toFixed(1) + '%;width:' + gap.toFixed(1) + '%"></div>'
+              + '</div>';
+            html += '<div class="pay-value"><strong>' + money(row.women) + '</strong> to <strong>' + money(row.men) + '</strong> FCFA a month</div></div>';
+          }
+          html += '<div class="pay-foot"><strong>Unemployment rises with the certificate, not down.</strong> ' + esc(labour.graduateUnemployment) + ' ' + esc(labour.underemployment) + ' ' + esc(labour.informal) + '</div>';
+          html += '<div class="pay-foot">' + esc(labour.expectationGap) + '</div>';
+          html += '<div class="pay-foot">Source: ' + esc(labour.source) + '</div>';
+          html += '</div>';
+          el('r-pay').innerHTML = html;
+        }
+
+        function applyHeader(header) {
+          el('r-headline').textContent = header.headline || 'Your results';
+          el('r-summary').textContent = header.summary || '';
+          if (header.profile_tags && header.profile_tags.length) {
+            var extra = '';
+            for (var i = 0; i < header.profile_tags.length; i++) extra += '<span class="profile-badge">' + esc(header.profile_tags[i]) + '</span>';
+            el('r-badges').innerHTML += extra;
+          }
+        }
+
+        function applyCareer(index, detail, error) {
+          var why = el('why-' + index);
+          if (!why) return;
+          if (error || !detail) {
+            why.className = 'card-why missing';
+            why.textContent = 'Skylar could not write this one. The rule above is unaffected.';
+            return;
+          }
+          why.className = 'card-why';
+          why.textContent = detail.why || '';
+          if (detail.next_step) {
+            el('next-' + index).innerHTML = '<span class="entry-label">Do this</span>' + esc(detail.next_step);
+          }
+        }
+
+        function copySummary() {
+          if (!PLAN) return;
+          var lines = ['My Career Match, Skyline Academy', ''];
+          lines.push('Interest code: ' + PLAN.profile.code);
+          lines.push('');
+          lines.push('Open to me now:');
+          for (var i = 0; i < PLAN.matches.length; i++) {
+            var m = PLAN.matches[i];
+            var bandText = PLAN.profile.lowInformation ? 'fit not measured' : (BAND_TEXT[m.band] || m.band);
+            lines.push('- ' + m.title + ' (' + bandText + ', ' + (STATE_TEXT[m.eligibility] ? STATE_TEXT[m.eligibility][1] : m.eligibility) + ')');
+          }
+          if (PLAN.closed && PLAN.closed.length) {
+            lines.push('');
+            lines.push('Closed by a rule:');
+            for (var c = 0; c < PLAN.closed.length; c++) {
+              lines.push('- ' + PLAN.closed[c].title + ': ' + (PLAN.closed[c].eligibilityReasons[0] || ''));
+            }
+          }
+          lines.push('');
+          lines.push('Rules are reissued every session. Check the current notice before registering.');
+          var text = lines.join(String.fromCharCode(10));
+          var done = function () {
+            var button = el('copy-btn');
+            button.textContent = 'Copied';
+            setTimeout(function () { button.textContent = 'Copy a short summary'; }, 2000);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this:', text); });
+          } else {
+            window.prompt('Copy this:', text);
+          }
+        }
       `}} />
     </>
   );

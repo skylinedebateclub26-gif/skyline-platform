@@ -40,11 +40,8 @@ export default function ConcoursPage() {
     track('concours_viewed', { concours: concours.id });
     let data;
     try {
-      const res = await fetch('/api/match', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'concours', concours: concours.name, concoursId: concours.id })
-      });
+      // GET, so the answer can be served from the edge cache (see pages/api/guide.js).
+      const res = await fetch(`/api/guide?exam=${encodeURIComponent(concours.id)}`);
       data = await readReply(res);
     } catch (e) {
       data = { error: 'Could not reach Skylar. Please check your connection and try again.' };
@@ -63,11 +60,7 @@ export default function ConcoursPage() {
     setLoading(true);
     let data;
     try {
-      const res = await fetch('/api/match', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'global', field: selectedConcours.field })
-      });
+      const res = await fetch(`/api/guide?field=${encodeURIComponent(selectedConcours.field)}`);
       data = await readReply(res);
     } catch (e) {
       data = { error: 'Could not reach Skylar. Please check your connection and try again.' };
@@ -126,6 +119,7 @@ export default function ConcoursPage() {
         .section-title { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 14px; text-transform: uppercase; letter-spacing: .05em; display: flex; align-items: center; gap: 8px; }
         .section-title span { font-size: 16px; }
         .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .cd-note { font-size:11px; color:var(--gray-text); line-height:1.55; border-top:1px dashed var(--gray-light); padding-top:8px; }
         .info-block { background: var(--cream); border-radius: var(--radius-sm); padding: 12px 14px; }
         .info-label { font-size: 11px; color: var(--gray-text); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
         .info-value { font-size: 14px; color: var(--navy); font-weight: 500; }
@@ -253,20 +247,25 @@ export default function ConcoursPage() {
                     <div className="grid2">
                       <div className="info-block">
                         <div className="info-label">Places Available</div>
-                        <div className="info-value">{guide.places || '—'}</div>
+                        <div className="info-value">{guide.verified?.places || 'Not recorded yet'}</div>
                       </div>
                       <div className="info-block">
                         <div className="info-label">Registration Fee</div>
-                        <div className="info-value">{guide.registration?.fee || '—'}</div>
+                        <div className="info-value">{guide.verified?.fee || 'Not recorded yet'}</div>
                       </div>
                       <div className="info-block">
                         <div className="info-label">Age Limit</div>
-                        <div className="info-value">{guide.eligibility?.age_limit || 'None published'}</div>
+                        <div className="info-value">{guide.verified?.age_limit || 'Not recorded yet'}</div>
                       </div>
                       <div className="info-block">
                         <div className="info-label">Study Duration</div>
                         <div className="info-value">{guide.career_outcomes?.duration || '—'}</div>
                       </div>
+                    </div>
+                    <div className="cd-note" style={{marginTop:10}}>
+                      These figures are held in Skyline&apos;s own records and describe the {guide.verified?.as_of || '2026 session'}
+                      {guide.verified?.source === 'reported' ? ', as reported by a Cameroonian information site rather than read from the ministry notice' : ''}.
+                      Skylar does not write them. Rules and fees are reissued every session, so confirm on the current communique before you pay anything.
                     </div>
                   </div>
 
@@ -297,9 +296,7 @@ export default function ConcoursPage() {
                       <div className="section-title"><span>🎯</span> Competition Level</div>
                       <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}>
                         <span style={{fontSize:18,fontWeight:700,color:guide.difficulty.level==='Extremely Competitive'?'var(--red)':guide.difficulty.level==='Very Competitive'?'#c47e0a':guide.difficulty.level==='Competitive'?'var(--navy)':'var(--green)'}}>{guide.difficulty.level}</span>
-                        {guide.difficulty.acceptance_rate_estimate && (
-                          <span style={{fontSize:13,color:'var(--gray-text)'}}>~{guide.difficulty.acceptance_rate_estimate} acceptance</span>
-                        )}
+                        <span style={{fontSize:13,color:'var(--gray-text)'}}>No selection ratio is published for any concours in Cameroon</span>
                       </div>
                       <p style={{fontSize:14,color:'#4a4740',lineHeight:1.6}}>{guide.difficulty.honest_assessment}</p>
                       {guide.difficulty.hardest_paper && (
@@ -349,12 +346,10 @@ export default function ConcoursPage() {
                           <div className="info-label">Degree Awarded</div>
                           <div className="info-value">{guide.career_outcomes.degree_awarded}</div>
                         </div>
-                        {guide.career_outcomes.salary_range_cameroon && (
-                          <div className="info-block">
-                            <div className="info-label">Entry Salary (Cameroon)</div>
-                            <div className="info-value">{guide.career_outcomes.salary_range_cameroon}</div>
-                          </div>
-                        )}
+                        <div className="info-block">
+                          <div className="info-label">Entry Salary</div>
+                          <div className="info-value" style={{fontSize:13,lineHeight:1.5}}>Not published for any single profession in Cameroon. The national survey measures earnings by sector only.</div>
+                        </div>
                       </div>
                       <div className="tag-list">
                         {guide.career_outcomes.career_paths?.map((c,i) => <span key={i} className="tag green">{c}</span>)}

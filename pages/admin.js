@@ -168,8 +168,8 @@ export default function AdminDashboard() {
   async function prepareGuides() {
     if (warm?.running) return;
     const jobs = [
-      ...CONCOURS_LIST.map(c => ({ label: c.id, body: { type: 'concours', concoursId: c.id } })),
-      ...FIELDS.map(f => ({ label: `Global: ${f}`, body: { type: 'global', field: f } })),
+      ...CONCOURS_LIST.map(c => ({ label: c.id, url: `/api/guide?exam=${encodeURIComponent(c.id)}` })),
+      ...FIELDS.map(f => ({ label: `Global: ${f}`, url: `/api/guide?field=${encodeURIComponent(f)}` })),
     ];
     const total = jobs.length;
     const failed = [];
@@ -180,11 +180,7 @@ export default function AdminDashboard() {
       while (jobs.length) {
         const job = jobs.shift();
         try {
-          const res = await fetch('/api/match', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(job.body)
-          });
+          const res = await fetch(job.url);
           if (!res.ok) failed.push(job.label);
           else if (res.headers.get('X-Skyline-Cache') === 'miss') generated += 1;
         } catch {
