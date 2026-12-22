@@ -108,7 +108,7 @@ Write the explanation for one career on their list: ${career.title}, in ${career
 
 What this work involves, for your reference only, not to be repeated back verbatim: ${career.work}
 
-Reference their own answers rather than speaking generally, and do not repeat the facts about places, dates, fees or age limits, which the student sees separately.`;
+Reference only the answers that genuinely bear on this career. Where their answers point somewhere else, say what the fit is and what it is not, rather than bending an unrelated answer to fit. Do not repeat the facts about places, dates, fees or age limits, which the student sees separately.`;
 }
 
 async function withRetry(run, deadlineAt) {
