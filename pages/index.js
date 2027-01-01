@@ -361,6 +361,7 @@ export default function CareerMatch() {
           <a href="/" className="active">Career Match</a>
           <a href="/careers">All careers</a>
           <a href="/concours">Concours Guide</a>
+          <a href="/about">How it works</a>
         </nav>
       </header>
 
@@ -383,7 +384,13 @@ export default function CareerMatch() {
             <button className="btn-amber" id="start-btn">Start</button>
           </div>
           <div className="results-note">
-            No account, no fee, and nothing is kept after you close the page. Answer honestly rather than how you think you should: there is no pass mark here.
+            No account and no fee. Your answers are used to work out your results and are not stored: close the page and
+            nothing of yours remains. Answer honestly rather than how you think you should, because there is no pass mark
+            here. The questions are an exploratory checklist, not a validated test, and the result is a starting point for
+            a conversation rather than a verdict. <a href="/about" style={{ color: 'var(--navy)' }}>How this works, and what we do with your answers</a>.
+          </div>
+          <div className="results-note" style={{ marginTop: '-6px' }}>
+            If you are under 18, show this page to a parent, a guardian or a teacher before you use it.
           </div>
         </div>
 
@@ -695,7 +702,7 @@ export default function CareerMatch() {
           var node = event.target.closest ? event.target.closest('button, [data-next], [data-back]') : null;
           if (!node) return;
 
-          if (node.id === 'start-btn') { ping('assessment_start'); show(1); return; }
+          if (node.id === 'start-btn') { show(1); return; }
           if (node.id === 'restart-btn') { location.reload(); return; }
           if (node.id === 'print-btn') { window.print(); return; }
           if (node.id === 'copy-btn') { copySummary(); return; }
@@ -850,7 +857,6 @@ export default function CareerMatch() {
         function submit() {
           show(LOADING_STEP);
           stage(0);
-          ping('assessment_submit', { answered: Object.keys(A.interest).length });
           var body = {
             interests: A.interest,
             confidence: A.confidence,
@@ -899,7 +905,15 @@ export default function CareerMatch() {
             stage(2);
             renderPlan(event.data);
             show(RESULT_STEP);
-            ping('results_shown', { code: event.data.profile.code, matches: event.data.matches.length });
+            // The one event the server accepts for a finished assessment. It
+            // carries no answers and no record, only what came top and which
+            // examination system the student sits.
+            var first = event.data.matches[0];
+            ping('career_match_completed', {
+              top_career: first ? first.title : '',
+              top_field: first ? first.field : '',
+              stream: event.data.record ? event.data.record.subsystem : '',
+            });
           } else if (event.type === 'header') {
             if (event.data) applyHeader(event.data);
             else {
@@ -944,10 +958,14 @@ export default function CareerMatch() {
           }
           if (others.length) html += '<div class="route-alt"><strong>Other routes into the same work:</strong> ' + others.join('; ') + '</div>';
           var stampBits = [];
-          if (p.ruleStatus === 'verified') stampBits.push('Read from the official notice' + (p.sessionRead ? ' for the ' + esc(p.sessionRead) + ' session' : ''));
-          else if (p.ruleStatus === 'reported') stampBits.push('Reported, not yet checked against an official notice');
-          else stampBits.push('Not yet verified by Skyline');
-          var stamp = stampBits.join(' ') + '. Rules are reissued every session, so confirm on the current notice before you register.';
+          // The four labels, named the same way here, on the directory and on the
+          // method page. A general rule is not an unverified one, and calling it
+          // that understated what we do know.
+          if (p.ruleStatus === 'verified') stampBits.push('Read from an official notice' + (p.sessionRead ? ' for the ' + esc(p.sessionRead) + ' session' : ''));
+          else if (p.ruleStatus === 'reported') stampBits.push('Reported: from a Cameroonian information site, not yet checked against the official text');
+          else if (p.ruleStatus === 'general') stampBits.push('A general rule for this kind of route rather than the notice of one school, so a school may add conditions');
+          else stampBits.push('Not recorded yet: Skyline has not found this text, so it will not judge this route');
+          var stamp = stampBits.join(' ') + '. Rules are reissued every session, so confirm on the current notice before you register. <a href="/about">How we label our sources</a>.';
           if (p.source && p.source.indexOf('http') === 0) stamp += ' <a href="' + esc(p.source) + '" target="_blank" rel="noopener noreferrer">Source</a>';
           html += '<div class="rule-stamp">' + stamp + '</div>';
           html += '</details>';
@@ -1009,6 +1027,9 @@ export default function CareerMatch() {
             profile += '<div class="type-row"><div class="type-letter">' + esc(L) + '</div><div><div class="type-name">' + esc(plan.profile.typeNames[L] || L) + '</div><div class="type-blurb">' + esc(plan.profile.typeBlurbs[L] || '') + '</div></div></div>';
           }
           profile += '<div class="rule-stamp">' + esc(plan.caveat) + '</div>';
+          if (plan.instrumentNote) {
+            profile += '<div class="rule-stamp"><strong>What this checklist is, and is not.</strong> ' + esc(plan.instrumentNote) + '</div>';
+          }
           el('r-profile').innerHTML = profile;
 
           var byField = {};
@@ -1079,9 +1100,10 @@ export default function CareerMatch() {
               + '</div>';
             html += '<div class="pay-value"><strong>' + money(row.women) + '</strong> to <strong>' + money(row.men) + '</strong> FCFA a month</div></div>';
           }
-          html += '<div class="pay-foot"><strong>Unemployment rises with the certificate, not down.</strong> ' + esc(labour.graduateUnemployment) + ' ' + esc(labour.underemployment) + ' ' + esc(labour.informal) + '</div>';
+          html += '<div class="pay-foot"><strong>Unemployment rises with the certificate, not down.</strong> ' + esc(labour.graduateUnemployment) + ' ' + esc(labour.byAge || '') + ' ' + esc(labour.underemployment) + ' ' + esc(labour.informal) + '</div>';
           html += '<div class="pay-foot">' + esc(labour.expectationGap) + '</div>';
-          html += '<div class="pay-foot">Source: ' + esc(labour.source) + '</div>';
+          if (labour.byGender) html += '<div class="pay-foot">' + esc(labour.byGender) + '</div>';
+          html += '<div class="pay-foot">Sources: ' + esc(labour.source) + (labour.byAgeSource ? ' The figures for ages 25 to 35 come from the ' + esc(labour.byAgeSource) : '') + '</div>';
           html += '</div>';
           el('r-pay').innerHTML = html;
         }

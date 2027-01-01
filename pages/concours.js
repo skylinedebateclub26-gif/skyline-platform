@@ -160,6 +160,7 @@ export default function ConcoursPage() {
           <a href="/">Career Match</a>
           <a href="/careers">All careers</a>
           <a href="/concours" className="active">Concours Guide</a>
+          <a href="/about">How it works</a>
         </nav>
       </header>
 

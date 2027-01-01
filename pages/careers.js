@@ -119,6 +119,7 @@ export default function CareerDirectory() {
           <a href="/">Career Match</a>
           <a href="/careers" className="active">All careers</a>
           <a href="/concours">Concours Guide</a>
+          <a href="/about">How it works</a>
         </nav>
       </header>
 
@@ -235,9 +236,11 @@ export default function CareerDirectory() {
         </div>
 
         <p className="foot">
-          Entry rules in Cameroon are reissued every session, school by school. Skyline records where each rule came
-          from and whether it was read from an official notice. Always confirm on the current communique before you pay
-          a fee or travel to a centre.
+          Entry rules in Cameroon are reissued every session, school by school. Every route here carries one of four
+          labels saying how well established its rule is: read from an official notice, reported, a general rule for
+          that kind of route, or not recorded yet. Where we do not know, the platform says so instead of guessing.
+          <a href="/about"> How this works, and where the rules come from</a>. Always confirm on the current communique
+          before you pay a fee or travel to a centre.
         </p>
       </div>
 
@@ -290,7 +293,6 @@ export default function CareerDirectory() {
               var all = host.querySelectorAll('button');
               for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === button);
               apply();
-              if (window.track) { try { window.track('directory_filter', { key: key, value: state[key] }); } catch (err) {} }
             });
           }
           chipGroup('fields', 'field', 'data-field');
