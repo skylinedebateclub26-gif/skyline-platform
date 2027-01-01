@@ -11,8 +11,8 @@
 // claim is that it does not show a student a rule it cannot stand behind.
 
 const VERSION = 'skyline-2027-01-01';
-const SHELL = \`\${VERSION}-shell\`;
-const ASSETS = \`\${VERSION}-assets\`;
+const SHELL = `${VERSION}-shell`;
+const ASSETS = `${VERSION}-assets`;
 const PAGES = ['/', '/careers', '/concours', '/about'];
 
 self.addEventListener('install', event => {
