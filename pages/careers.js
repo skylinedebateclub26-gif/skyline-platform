@@ -48,7 +48,7 @@ export default function CareerDirectory() {
   return (
     <>
       <Head>
-        <title>All careers — Skyline Academy</title>
+        <title>All careers, Skyline Academy</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="description" content="Every career route Skyline holds for Cameroon, from the concours to the trades, with what each one opens on." />
       </Head>

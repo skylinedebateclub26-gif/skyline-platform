@@ -288,7 +288,7 @@ export default function AdminDashboard() {
 
       <div className="header">
         <div>
-          <div className="header-title">📊 Skyline Academy — Admin Dashboard</div>
+          <div className="header-title">📊 Skyline Academy Admin Dashboard</div>
           <div className="header-sub">Logged in as Brandon · Skyline President</div>
         </div>
         <button onClick={loadStats} className="refresh-btn">↻ Refresh</button>
@@ -412,7 +412,7 @@ export default function AdminDashboard() {
             <div>
               <div style={{fontSize:14,fontWeight:700,color:'#0E7C8A',marginBottom:4}}>Skylar's Live Knowledge Panel</div>
               <div style={{fontSize:14,color:'#4a4740',lineHeight:1.65}}>
-                Anything you add here goes directly into Skylar's brain — she will use it in every response from the moment you save it. No redeployment needed. Use this to add new concours fees, new institutions, exam date changes, corrections, or anything else. It works instantly.
+                Anything you add here goes directly into Skylar's brain, and she will use it in every response from the moment you save it. No redeployment needed. Use this to add new concours fees, new institutions, exam date changes, corrections, or anything else. It works instantly.
               </div>
             </div>
           </div>
@@ -433,7 +433,7 @@ export default function AdminDashboard() {
                 onChange={e=>setNewUpdate({...newUpdate,title:e.target.value})}
               />
 
-              <label>Content <span style={{color:'#C2BFB8',fontWeight:400,textTransform:'none',letterSpacing:0}}>(write exactly what Skylar should know — be specific)</span></label>
+              <label>Content <span style={{color:'#C2BFB8',fontWeight:400,textTransform:'none',letterSpacing:0}}>(write exactly what Skylar should know, and be specific)</span></label>
               <textarea
                 placeholder={`Example:\nFHS Buea registration fee for 2026-2027 academic year is now 25,000 FCFA (increased from 20,000 FCFA). This applies to all programmes: Nursing, MLS, Midwifery, BMS, and Public Health. Registration opens 1 July 2026 and closes 31 August 2026.`}
                 value={newUpdate.content}
@@ -488,11 +488,11 @@ export default function AdminDashboard() {
           <div className="card" style={{background:'rgba(14,124,138,.03)',border:'1.5px solid rgba(14,124,138,.12)'}}>
             <div className="card-title">💡 What to add here</div>
             {[
-              ['Concours Update','A new communiqué was released — update the fee, date, places, or exam format'],
+              ['Concours Update','A new communiqué was released, so update the fee, date, places or exam format'],
               ['New Institution','A new school or programme has been gazetted and is accepting students'],
               ['Fee Change','Any registration fee that has increased or decreased'],
               ['Exam Date','Official exam date for any concours for the current academic year'],
-              ['Correction','Something in Skylar\'s existing knowledge that is wrong — correct it here'],
+              ['Correction','Something in Skylar\'s existing knowledge that is wrong, to be corrected here'],
               ['General Knowledge','Anything useful about Cameroon\'s educational system Skylar should know'],
             ].map(([cat,desc])=>(
               <div key={cat} style={{display:'flex',gap:12,marginBottom:12,fontSize:14}}>

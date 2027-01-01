@@ -47,7 +47,7 @@ export default function About() {
   return (
     <>
       <Head>
-        <title>How this works — Skyline Academy</title>
+        <title>How this works, Skyline Academy</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="description" content="How Skyline decides what is open to a student, where its entry rules come from, and what happens to the answers." />
       </Head>

@@ -123,7 +123,7 @@ export default function CareerMatch() {
   return (
     <>
       <Head>
-        <title>My Career Match — Skyline Academy</title>
+        <title>My Career Match, Skyline Academy</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="description" content="Match your interests and your actual results to the courses and concours you can really enter in Cameroon." />
       </Head>
@@ -372,7 +372,7 @@ export default function CareerMatch() {
 
       <div className="container">
 
-        {/* 0 — START */}
+        {/* 0. Start */}
         <div className="step active" id="step-0">
           <div className="hero">
             <div className="hero-logo-badge">
@@ -399,7 +399,7 @@ export default function CareerMatch() {
           </div>
         </div>
 
-        {/* 1 — ABOUT YOU */}
+        {/* 1. About you */}
         <div className="step" id="step-1">
           <div className="progress-wrap">
             <div className="progress-meta"><span className="progress-label">Your record</span><span className="progress-frac" id="frac-1"></span></div>
@@ -462,7 +462,7 @@ export default function CareerMatch() {
           </div>
         </div>
 
-        {/* 2 — SUBJECTS */}
+        {/* 2. Subjects */}
         <div className="step" id="step-2">
           <div className="progress-wrap">
             <div className="progress-meta"><span className="progress-label">Your record</span><span className="progress-frac" id="frac-2"></span></div>
@@ -523,7 +523,7 @@ export default function CareerMatch() {
           </div>
         </div>
 
-        {/* 3..N — INTERESTS */}
+        {/* 3 onwards. Interests */}
         {INTEREST_PAGES.map((page, pageIndex) => (
           <div className="step" id={'step-' + (FIRST_INTEREST_STEP + pageIndex)} key={'ip' + pageIndex}>
             <div className="progress-wrap">

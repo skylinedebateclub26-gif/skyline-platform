@@ -73,7 +73,7 @@ export default function ConcoursPage() {
   return (
     <>
       <Head>
-        <title>Concours Guide — Skyline Academy</title>
+        <title>Concours Guide, Skyline Academy</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </Head>
       <style dangerouslySetInnerHTML={{__html:`
@@ -179,7 +179,7 @@ export default function ConcoursPage() {
               className={`concours-item${selectedConcours?.id===c.id?' active':''}`}
               onClick={() => loadGuide(c)}>
               <div className="concours-item-name">{c.icon} {c.id}</div>
-              <div className="concours-item-field">{c.name.replace(`${c.id} — `, '')}</div>
+              <div className="concours-item-field">{c.name.replace(`${c.id}: `, '')}</div>
             </div>
           ))}
         </aside>
@@ -190,7 +190,7 @@ export default function ConcoursPage() {
             <div className="empty-state">
               <div style={{fontSize:48,marginBottom:16}}>📋</div>
               <h2>Select a concours to get started</h2>
-              <p>Choose any competitive entrance examination from the list on the left to get a complete guide — exam format, eligibility, preparation strategy, and global perspective.</p>
+              <p>Choose any competitive entrance examination from the list on the left to get a complete guide: exam format, eligibility, preparation strategy, and global perspective.</p>
             </div>
           )}
 
@@ -261,7 +261,7 @@ export default function ConcoursPage() {
                       </div>
                       <div className="info-block">
                         <div className="info-label">Study Duration</div>
-                        <div className="info-value">{guide.career_outcomes?.duration || '—'}</div>
+                        <div className="info-value">{guide.career_outcomes?.duration || 'Not recorded yet'}</div>
                       </div>
                     </div>
                     <div className="cd-note" style={{marginTop:10}}>
@@ -379,7 +379,7 @@ export default function ConcoursPage() {
                 <>
                   <div className="guide-header">
                     <div className="eyebrow">Global Perspective</div>
-                    <h1>{globalData.field} — Cameroon vs The World</h1>
+                    <h1>{globalData.field}: Cameroon and the world</h1>
                     <div className="sub">How your Cameroonian qualification compares internationally</div>
                   </div>
 
