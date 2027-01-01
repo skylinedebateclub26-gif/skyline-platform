@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { useEffect } from 'react';
 import { track, trackSessionStart } from '../lib/track';
 import { INTEREST_ITEMS, CONFIDENCE_ITEMS } from '../lib/riasec';
+import { runMatch } from '../lib/careerEngine';
 
 const PER_PAGE = 6;
 const INTEREST_PAGES = [];
@@ -113,6 +114,10 @@ export default function CareerMatch() {
   useEffect(() => {
     window.track = track;
     trackSessionStart();
+    // The rules that decide a student's result run here, in their browser. The
+    // server is needed only for Skylar's prose, so a student with no signal
+    // still gets every match, every closed door and the rule behind each.
+    window.__runMatch = runMatch;
   }, []);
 
   return (
@@ -854,6 +859,24 @@ export default function CareerMatch() {
           }
         }
 
+        function explanationsUnavailable(message) {
+          var pending = document.querySelectorAll('.card-why.pending');
+          for (var i = 0; i < pending.length; i++) {
+            pending[i].className = 'card-why missing';
+            pending[i].textContent = message;
+          }
+          var head = el('r-summary');
+          if (head && !head.textContent) {
+            el('r-headline').textContent = 'Your results';
+            head.textContent = 'Your matches and the rules behind them are complete. Skylar could not be reached to write the explanations.';
+          }
+          var warn = el('r-warnings');
+          if (warn && warn.getAttribute('data-offline') !== '1') {
+            warn.setAttribute('data-offline', '1');
+            warn.innerHTML = '<div class="warn-box"><strong>You are working without a connection.</strong> Everything below was worked out on your own phone: your matches, the routes, the closed doors and the rule behind each one. Only the written explanations need a connection, and they will appear if you open this again on signal.</div>' + warn.innerHTML;
+          }
+        }
+
         function submit() {
           show(LOADING_STEP);
           stage(0);
@@ -864,6 +887,31 @@ export default function CareerMatch() {
             dream: (el('dream').value || '').slice(0, 300),
             stream: true
           };
+
+          // Worked out here, before any request. On a good connection this is
+          // simply faster than a round trip. On no connection it is the
+          // difference between a result and a spinner.
+          var local = null;
+          try {
+            if (window.__runMatch) {
+              local = window.__runMatch({
+                interests: body.interests, confidence: body.confidence,
+                record: body.record, limit: 7
+              });
+            }
+          } catch (err) { local = null; }
+          if (local) {
+            PLAN = local;
+            stage(2);
+            renderPlan(local);
+            show(RESULT_STEP);
+            var top = local.matches[0];
+            ping('career_match_completed', {
+              top_career: top ? top.title : '',
+              top_field: top ? top.field : '',
+              stream: local.record ? local.record.subsystem : ''
+            });
+          }
           fetch('/api/match', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -894,6 +942,10 @@ export default function CareerMatch() {
             }
             return pump();
           }).catch(function (error) {
+            if (PLAN) {
+              explanationsUnavailable('This needs a connection. The rule above does not.');
+              return;
+            }
             show(DREAM_STEP);
             fail(DREAM_STEP, error.message || 'Something went wrong. Please try again.');
           });
@@ -901,13 +953,11 @@ export default function CareerMatch() {
 
         function handle(event) {
           if (event.type === 'plan') {
+            if (PLAN) return;
             PLAN = event.data;
             stage(2);
             renderPlan(event.data);
             show(RESULT_STEP);
-            // The one event the server accepts for a finished assessment. It
-            // carries no answers and no record, only what came top and which
-            // examination system the student sits.
             var first = event.data.matches[0];
             ping('career_match_completed', {
               top_career: first ? first.title : '',
